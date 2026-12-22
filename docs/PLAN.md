@@ -153,12 +153,12 @@ Hosting par PHP 8.3 na hoy to Laravel 12 (PHP 8.2) vaparishu. Phase 1 ma check.
 
 **Skills:** RESEARCH.md section 6 na rules vaparishu. Official GSAP ane frontend-design skill install karvi hoy to tu kahe tyare.
 
-## 11. Screenshots ane "Rosenthal" nahi
+## 11. Screenshots ane client nu nam nahi
 
-1. `rosen_barber` ane lab app ni **navi copy** banavvani; original ne hath nahi.
+1. Web project ane lab app ni **navi copy** banavvani; original ne hath nahi.
 2. Fake data: shop "Your Barbershop", fake staff/clients, 555-01xx phones, `example.com` emails, navo logo, stock ke generated photos.
 3. Copy ma "GST" ne "Sales tax".
-4. Script thi public output ma `rosen`, `rosenthal`, owners na nam search (0 aavva joiye), pachi darek image aankh thi check.
+4. script thi public output ma client shop nu nam ane owners na nam search (0 aavva joiye), pachi darek image aankh thi check.
 
 ## 12. Product readiness (page je vachan aape te product ma hovu joiye)
 
@@ -205,7 +205,7 @@ Darek phase pachi tu phone ane laptop par joi ne OK aape, pachi agal.
 | Dollars | 8 |
 | Admin, dynamic | 9 |
 | iPhone include | 9 |
-| Rosenthal nahi | 11 |
+| Client nu nam nahi | 11 |
 | Tracking file | TRACKER.md |
 
 ## 15. Pachi client ne puchvanu

@@ -5,8 +5,8 @@ return [
     'defaults' => [
         'brand_name' => 'ChairThread',
         'logo' => null,
-        'seo_title' => 'ChairThread: your barbershop, under your own name',
-        'seo_description' => 'A booking website, a front-desk panel and a staff app for your barbershop, set up under your own name.',
+        'seo_title' => 'ChairThread: booking website, front desk and barber app',
+        'seo_description' => 'Online booking for your clients, a front desk for your shop and an app for your barbers, under your own shop name.',
         'share_image' => null,
         'cta_label' => 'Book a demo',
         'contact_email' => null,

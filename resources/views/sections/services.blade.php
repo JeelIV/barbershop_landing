@@ -1,5 +1,6 @@
 <section id="services" class="sec services dark">
     <div class="wrap">
+        <div class="window night">
         @include('partials.head')
         <ol class="path" data-reveal>
             @foreach ($offerings as $offering)
@@ -10,5 +11,6 @@
                 </li>
             @endforeach
         </ol>
+        </div>
     </div>
 </section>

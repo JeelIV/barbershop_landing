@@ -92,9 +92,9 @@ Laravel 13 ne PHP 8.3+ joiye; Filament 5 Laravel 13 support kare che ([compatibi
 
 | Finding | Where |
 |---|---|
-| Follow-up email `everyMinute()` par schedule; "sent" flag ke status filter nathi | `rosen_barber/app/Console/Kernel.php`, `SendServiceFollowupEmails.php` |
-| `/mail`, `/cache-clear`, `/storage-link` routes login vagar khulla | `rosen_barber/routes/web.php` |
-| Confirmation email na fallback subject ma juni shop nu nam | `rosen_barber/app/Mail/WelcomeMail.php` |
+| Follow-up email `everyMinute()` par schedule; "sent" flag ke status filter nathi | `web/app/Console/Kernel.php`, `SendServiceFollowupEmails.php` |
+| `/mail`, `/cache-clear`, `/storage-link` routes login vagar khulla | `web/routes/web.php` |
+| Confirmation email na fallback subject ma juni shop nu nam | `web/app/Mail/WelcomeMail.php` |
 | Admin UI ma "GST" (US ma "Sales tax" joiye) | `resources/views/admin/gst/` |
 | Online payment, SMS, push, multi-shop na malya | composer + code search |
 | App khali staff/admin mate; shop nam server thi; crest/logo app ma bundled | `barbershop_app_lab/lib/brand.dart` |

@@ -1,8 +1,8 @@
 <section id="demo" class="sec demo dark">
-    <div class="wrap split">
+    <div class="wrap demo-grid">
         <div>
             @include('partials.head')
-            <div class="next-ticket" data-drop>
+            <div class="next-ticket">
                 <span>Next booking</span>
                 <b data-bind="shop">Your Barbershop</b>
                 <em>Demo, at a time that suits you</em>

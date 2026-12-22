@@ -1,5 +1,6 @@
 <section id="faq" class="sec faq dark">
     <div class="wrap narrow">
+        <div class="window night">
         @include('partials.head')
         @foreach ($faqs as $faq)
             <details name="faq">
@@ -7,5 +8,6 @@
                 <p>{{ $t($faq['answer']) }}</p>
             </details>
         @endforeach
+        </div>
     </div>
 </section>

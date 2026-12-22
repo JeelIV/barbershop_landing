@@ -1,6 +1,7 @@
 @if ($settings['show_pricing'])
 <section id="pricing" class="sec pricing dark">
     <div class="wrap">
+        <div class="window night">
         @include('partials.head')
         <div class="plans">
             @foreach ($plans as $plan)
@@ -37,6 +38,7 @@
                 <p class="verdict" data-calc-verdict aria-live="polite"></p>
             </div>
         @endif
+        </div>
     </div>
 </section>
 @endif

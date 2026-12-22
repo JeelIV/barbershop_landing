@@ -13,6 +13,7 @@ use App\Filament\Resources\TestimonialResource\Pages\ManageTestimonials;
 use App\Models\Lead;
 use App\Models\Plan;
 use App\Models\Screenshot;
+use App\Models\Section;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -26,10 +27,43 @@ $lead = fn (array $over = []) => array_merge([
     'name' => 'Pat', 'shop_name' => 'Corner Cuts', 'email' => 'pat@example.com', 'consent' => '1',
 ], $over);
 
-it('shows the landing page and never the first client’s name', function () {
-    $html = $this->get('/')->assertOk()->assertSee('under your own name', false)->getContent();
+it('says what is sold on the first screen and never names the first client', function () {
+    $html = $this->get('/')->assertOk()->assertSee('All under your own shop name.', false)->assertSee('See what it fixes')->getContent();
 
-    expect(strtolower(strip_tags($html)))->not->toContain('rosen');
+    // The first client's name is spelled backwards-by-13 so it is not in the repository either.
+    expect(strtolower($html))->not->toContain(str_rot13('ebfra'));
+});
+
+it('tells six problems, then the same day solved, and leaves out follow-up emails', function () {
+    $this->get('/')->assertSeeInOrder([
+        'Your phone rings. Your hands are busy.', 'Problem 6 of 6', 'What do missed bookings cost you?', 'one system for the whole shop.',
+        'Booked. You never touched the phone.', 'Confirm it with one tap.', 'Cut finished? One tap.', 'Invoice made, money recorded.',
+        'Your barbers see only what you allow.', 'Nothing missed.', 'Same day, two ways to run it.',
+    ], false)->assertDontSee('Follow-up')->assertDontSee('follow-up');
+});
+
+it('keeps the problem count and the before and after table in step with the admin', function () {
+    $this->get('/')->assertSee('Problem 1 of 6')->assertSee('The calendar shows the open gaps.');
+
+    Section::where('key', 'walkin')->first()->update(['visible' => false]);
+
+    $this->get('/')->assertSee('Problem 5 of 5')->assertDontSee('Problem 1 of 6')->assertDontSee('The calendar shows the open gaps.');
+});
+
+it('shows the plan price beside the calculator only while pricing is shown', function () {
+    $this->get('/')->assertSee('starts at $49 a month.', false);
+
+    Setting::put('show_pricing', false);
+
+    $this->get('/')->assertDontSee('starts at $49', false)->assertSee('data-loss', false);
+});
+
+it('drops a stop the admin hides', function () {
+    $this->get('/')->assertSee('id="stop-ring"', false);
+
+    Section::where('key', 'ring')->first()->update(['visible' => false]);
+
+    $this->get('/')->assertDontSee('id="stop-ring"', false)->assertSee('id="stop-book"', false);
 });
 
 it('serves the legal pages and sitemap', function () {

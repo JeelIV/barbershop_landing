@@ -28,3 +28,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Photoreal render sources: downloaded assets and raw frames stay local
+/render/assets
+/render/out

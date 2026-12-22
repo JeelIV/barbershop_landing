@@ -5,6 +5,39 @@
     $brand = $settings['brand_name'];
     $platforms = Site::platforms($settings);
     $keys = array_column($sections, 'key');
+    // Stops of the scrolling journey, then the ordinary sections under it.
+    $journey = array_values(array_filter($sections, fn ($s) => ! empty($s['part'])));
+    $after = array_values(array_filter($sections, fn ($s) => empty($s['part'])));
+    $firstOf = function (array $parts) use ($journey) {
+        foreach ($journey as $stop) {
+            if (in_array($stop['part'], $parts, true)) {
+                return $stop['key'];
+            }
+        }
+
+        return null;
+    };
+    $jumps = [];
+    foreach ([
+        ['Problems', ['problems'], null], ['Customer', ['customer'], 'globe'], ['Bookings', ['bookings'], 'desktop'],
+        ['Barber', ['barber', 'checkout'], 'device-mobile'], ['Owner', ['owner'], 'chart-bar'],
+    ] as [$label, $parts, $icon]) {
+        if ($to = $firstOf($parts)) {
+            $jumps[] = compact('label', 'parts', 'icon', 'to');
+        }
+    }
+    // The four things the shop gets, each a way into its part of the day.
+    $products = [
+        'Customer' => ['Booking website', 'Clients book it themselves'], 'Bookings' => ['Front desk', 'Calendar and checkout'],
+        'Barber' => ['Barber app', 'Who is next, on their phone'], 'Owner' => ['Owner view', 'What you made today'],
+    ];
+    $doors = [];
+    foreach ($jumps as $jump) {
+        if (isset($products[$jump['label']])) {
+            $doors[] = $jump + ['product' => $products[$jump['label']][0], 'line' => $products[$jump['label']][1]];
+        }
+    }
+    $problemKeys = array_values(array_column(array_filter($journey, fn ($s) => $s['part'] === 'problems' && $s['key'] !== 'math'), 'key'));
     $share = $settings['share_image'] ? asset('storage/'.$settings['share_image']) : null;
     $schema = [
         '@context' => 'https://schema.org',
@@ -41,16 +74,33 @@
 </head>
 <body data-tax="{{ (float) $settings['sales_tax_rate'] }}">
     <a class="skip" href="#main">Skip to content</a>
+    <div class="backdrop" aria-hidden="true">
+        <canvas id="world"></canvas>
+    </div>
     @include('partials.nav')
-    @include('partials.thread')
 
     <main id="main">
-        @foreach ($sections as $s)
-            @includeIf('sections.'.$s['key'], ['s' => $s])
-        @endforeach
+        <div class="journey" data-journey>
+            @foreach ($journey as $s)
+                @include('journey.stop')
+            @endforeach
+        </div>
+
+        @if ($journey)
+            <div class="spot" data-spot-light aria-hidden="true"></div>
+            @include('journey.stage')
+            <svg class="leader" data-leader aria-hidden="true"><path/><circle class="halo" r="11"/><circle class="dot" r="4.5"/></svg>
+            @include('journey.jump')
+            <div class="curtain" data-curtain aria-hidden="true"></div>
+        @endif
+
+        <div class="after" data-after>
+            @foreach ($after as $s)
+                @includeIf('sections.'.$s['key'], ['s' => $s])
+            @endforeach
+        </div>
     </main>
 
     @include('partials.footer')
-    @include('partials.ticket')
 </body>
 </html>

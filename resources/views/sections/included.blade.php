@@ -1,6 +1,7 @@
 <section id="included" class="sec included dark">
     <div class="wrap">
-        @include('partials.head')
+        <div class="window night">
+            @include('partials.head')
         <ul class="bento">
             @foreach ($features as $feature)
                 <li data-spot>
@@ -27,5 +28,6 @@
                 @endforeach
             </div>
         @endif
+        </div>
     </div>
 </section>
