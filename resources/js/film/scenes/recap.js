@@ -1,4 +1,5 @@
-// The four of them together: the camera leaves the shop behind.
+// The four of them together: the camera leaves the shop behind. The video rests here, so this is where
+// the visitor says which of the four happen to them.
 import { line, ramp, file } from '../timing.js';
 
 const say = line('recap', 0.4);
@@ -18,16 +19,22 @@ export default {
 
     act: (t) => ({ power: 0.16, closed: true, late: 0, souls: ramp(t, 0.4, say.end) }),
 
-    words(w, info, { say: spoken }) {
+    words(w, info, { say: spoken, problems }) {
         const stack = w.group('film-middle');
         const four = w.el('film-giant', '4', stack);
         w.slam(four, spoken.from[0], 3);
         w.spoken('people wanted your chair today.', spoken.from[0] + 0.45, spoken.to[0], 'film-sub', stack);
-        w.spoken('How many did you keep?', spoken.from[1], spoken.to[1], 'film-ask', stack);
-        /* The visitor's own answers, counted. Hidden until one of them was "yes". */
-        const mine = w.el('film-tally', '', stack, 'div');
-        mine.dataset.tally = 'day';
-        w.rise(mine, spoken.from[1] + 0.8, { y: 14 }, 0.4);
+        w.spoken('Which of these happen in your shop?', spoken.from[1], spoken.to[1], 'film-ask', stack);
+        w.checks('Which of these happen in your shop?', problems, spoken.from[1] + 0.2, stack);
+        /* The visitor's own answers, counted, and the way to how they are fixed. The link goes to the first one
+           they picked, or to the start of the fix when they picked none. */
+        const mine = w.el('film-mine', '', stack, 'div');
+        w.el('film-tally', '', mine, 'span').dataset.tally = 'day';
+        const go = w.el('film-mine-go', 'See how it’s fixed →', mine, 'a');
+        go.dataset.fix = 'jordan';
+        go.dataset.name = 'the problems';
+        go.href = '#stop-jordan';
+        w.rise(mine, spoken.from[1] + 0.6, { y: 14 }, 0.4);
     },
 
     sounds: [

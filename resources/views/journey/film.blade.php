@@ -22,5 +22,9 @@
         </button>
     </div>
     <p class="film-next" data-film-next aria-hidden="true"></p>
+    <a class="film-go" data-film-go href="#demo">
+        <span class="film-go-icon" aria-hidden="true"><i></i></span>
+        <span class="film-go-text"><b><span class="wide">Scroll down</span><span class="slim">Swipe up</span></b><small></small></span>
+    </a>
 </div>
 <button type="button" class="film-back" data-film-back hidden></button>

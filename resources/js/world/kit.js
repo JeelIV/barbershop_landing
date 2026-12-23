@@ -1,7 +1,5 @@
 // Small building blocks for the shop: materials, merged static geometry, canvas textures.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export { THREE };
 
@@ -60,14 +58,87 @@ export const PALETTE = {
 ['walnut', 'oak'].forEach((n) => detail(PALETTE[n], 'wood'));
 ['leather', 'asphalt', 'stone', 'pot'].forEach((n) => detail(PALETTE[n], 'speckle'));
 
+/* Plain matt colours are painted onto the pieces themselves and share one material, so more things in the shop
+   do not mean more draw calls. Only for colours that never change. */
+export const painted = (material) => { material.userData.paint = true; return material; };
+['navy', 'navyDeep', 'black', 'white', 'red', 'blue', 'leaf', 'leafDark', 'skin', 'skin2', 'hair', 'denim'].forEach((n) => painted(PALETTE[n]));
+const paints = new Map();
+const paintFor = (roughness) => {
+    const level = [0.35, 0.6, 0.85].reduce((a, b) => (Math.abs(b - roughness) < Math.abs(a - roughness) ? b : a));
+    return paints.get(level) || paints.set(level, mat('#ffffff', { roughness: level, vertexColors: true })).get(level);
+};
+
 const cache = new Map();
 const cached = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
+/* A box with soft edges. Its smooth normals make one slanted step per edge look round; only big soft pieces get two. */
+function softBox(w, h, d, r) {
+    const steps = r > 0.055 ? 5 : 3;
+    const g = new THREE.BoxGeometry(1, 1, 1, steps, steps, steps);
+    const { position: p, normal, uv } = g.attributes;
+    const size = [w, h, d];
+    const at = [0, 0, 0];
+    for (let i = 0; i < p.count; i++) {
+        const from = [p.getX(i), p.getY(i), p.getZ(i)];
+        const n = from.map((v) => v - Math.sign(v) * (0.5 / steps));
+        const long = Math.hypot(...n);
+        n.forEach((v, k) => { n[k] = v / long; at[k] = Math.sign(from[k]) * (size[k] / 2 - r) + n[k] * r; });
+        const face = Math.floor(i / (steps + 1) ** 2); // +x -x +y -y +z -z
+        const [u, v] = [[-at[2] / d, at[1] / h], [at[2] / d, at[1] / h], [at[0] / w, -at[2] / d], [at[0] / w, at[2] / d], [at[0] / w, at[1] / h], [-at[0] / w, at[1] / h]][face];
+        p.setXYZ(i, ...at);
+        normal.setXYZ(i, ...n);
+        uv.setXY(i, u + 0.5, v + 0.5);
+    }
+    return g;
+}
 export const boxGeo = (w, h, d, r = 0) => cached(`b${w},${h},${d},${r}`, () => (r
-    ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2))
+    ? softBox(w, h, d, Math.min(r, w / 2, h / 2, d / 2))
     : new THREE.BoxGeometry(w, h, d)));
 export const cylGeo = (top, bottom, h, seg = 20) => cached(`c${top},${bottom},${h},${seg}`, () => new THREE.CylinderGeometry(top, bottom, h, seg));
 export const ballGeo = (r, seg = 16) => cached(`s${r},${seg}`, () => new THREE.SphereGeometry(r, seg, Math.ceil(seg * 0.7)));
+
+/** A ball pulled out of shape. */
+export const squash = (r, sx, sy, sz, seg = 16) => {
+    const g = new THREE.SphereGeometry(r, seg, Math.ceil(seg * 0.75));
+    g.scale(sx, sy, sz);
+    return g;
+};
+/** A round piece from its outline: [[radius, height], ...] from the bottom up. */
+export const lathe = (points, seg = 20) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+/** Narrows a piece towards its top. */
+export function taper(geometry, kx, kz = kx) {
+    geometry = geometry.clone();
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+        const f = (p.getY(i) - min.y) / (max.y - min.y);
+        p.setX(i, p.getX(i) * (1 + (kx - 1) * f));
+        p.setZ(i, p.getZ(i) * (1 + (kz - 1) * f));
+    }
+    return geometry;
+}
+/** An uneven surface: hair, leaves, foam. */
+export function rough(geometry, amount, scale = 30, seed = 0) {
+    const p = geometry.attributes.position;
+    const n = geometry.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+        const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+        const k = amount * (Math.sin(x * scale + seed) * Math.sin(y * scale * 1.3 + seed * 2) + Math.sin(z * scale * 1.1 + x * scale * 0.6 + seed) * 0.8);
+        p.setXYZ(i, x + n.getX(i) * k, y + n.getY(i) * k, z + n.getZ(i) * k);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+}
+/** A flat shape with thickness: outline [[x, y], ...], depth along z, centred. */
+export function plate(points, depth, bevel = 0) {
+    const shape = points instanceof THREE.Shape ? points : new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: depth - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 8 });
+    g.translate(0, 0, -depth / 2 + bevel);
+    return g;
+}
+/** A round bar through points: a cord, a tap, a handle. */
+export const wire = (points, radius, steps = 24, seg = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), steps, radius, seg);
 
 const place = (object, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 } = {}) => {
     object.position.set(x, y, z);
@@ -89,18 +160,72 @@ export function group(at, ...children) {
     return place(g, at);
 }
 
+/* All pieces of one material as a single geometry. Corners shared by triangles stay shared: far less work for a phone. */
+function joined(list) {
+    const g = new THREE.BufferGeometry();
+    const total = list.reduce((n, piece) => n + piece.count, 0);
+    [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]].forEach(([name, size]) => {
+        if (!list[0][name]) return;
+        const all = new Float32Array(total * size);
+        let at = 0;
+        list.forEach((piece) => { all.set(piece[name], at); at += piece[name].length; });
+        g.setAttribute(name, new THREE.BufferAttribute(all, size));
+    });
+    const corners = new (total > 65535 ? Uint32Array : Uint16Array)(list.reduce((n, piece) => n + (piece.index ?? { length: piece.count }).length, 0));
+    let [to, first] = [0, 0];
+    list.forEach(({ index, count }) => {
+        const n = index ? index.length : count;
+        for (let i = 0; i < n; i++) corners[to++] = first + (index ? index[i] : i);
+        first += count;
+    });
+    g.setIndex(new THREE.BufferAttribute(corners, 1));
+    return g;
+}
+
 /** Collects static pieces and merges them per material, so the whole shop is only a few draw calls. */
 export class Builder {
-    constructor() { this.bins = new Map(); this.dummy = new THREE.Object3D(); }
+    constructor() { this.bins = new Map(); this.dummy = new THREE.Object3D(); this.base = null; }
+
+    /** Everything fn adds is measured from `at`: a thing is built around its own foot, then set down. s: its size. */
+    within(at, fn) {
+        const before = this.base;
+        place(this.dummy, at);
+        this.dummy.scale.setScalar(at.s ?? 1);
+        this.dummy.updateMatrix();
+        this.dummy.scale.setScalar(1);
+        this.base = before ? before.clone().multiply(this.dummy.matrix) : this.dummy.matrix.clone();
+        fn(this);
+        this.base = before;
+    }
 
     add(geometry, material, at = {}, { cast = true, receive = true } = {}) {
-        const copy = geometry.index ? geometry.toNonIndexed() : geometry.clone();
         place(this.dummy, at);
         this.dummy.updateMatrix();
-        copy.applyMatrix4(this.dummy.matrix);
+        const e = (this.base ? this.dummy.matrix.premultiply(this.base) : this.dummy.matrix).elements;
+        const { position, normal, uv, color } = geometry.attributes;
+        const count = position.count;
+        const piece = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: uv.array.slice(), index: geometry.index?.array.slice() };
+        const size = Math.hypot(e[0], e[1], e[2]);
+        for (let i = 0; i < count * 3; i += 3) {
+            const [x, y, z] = [position.array[i], position.array[i + 1], position.array[i + 2]];
+            const [a, b, c] = [normal.array[i] / size, normal.array[i + 1] / size, normal.array[i + 2] / size];
+            for (let k = 0; k < 3; k++) {
+                piece.position[i + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k];
+                piece.normal[i + k] = e[k] * a + e[4 + k] * b + e[8 + k] * c;
+            }
+        }
+        if (material.userData.paint) {
+            if (color) piece.color = color.array.slice(); // a piece may bring colours of its own
+            else {
+                const { r, g, b } = material.color;
+                piece.color = new Float32Array(count * 3);
+                for (let i = 0; i < count * 3; i += 3) { piece.color[i] = r; piece.color[i + 1] = g; piece.color[i + 2] = b; }
+            }
+            material = paintFor(material.roughness);
+        }
         const key = `${material.uuid}${+cast}${+receive}`;
         if (!this.bins.has(key)) this.bins.set(key, { material, cast, receive, list: [] });
-        this.bins.get(key).list.push(copy);
+        this.bins.get(key).list.push(piece);
     }
 
     box(w, h, d, material, at, r = 0, opts) { this.add(boxGeo(w, h, d, r), material, at, opts); }
@@ -116,11 +241,10 @@ export class Builder {
 
     build(parent) {
         this.bins.forEach(({ material, cast, receive, list }) => {
-            const m = new THREE.Mesh(mergeGeometries(list), material);
+            const m = new THREE.Mesh(joined(list), material);
             m.castShadow = cast;
             m.receiveShadow = receive;
             parent.add(m);
-            list.forEach((g) => g.dispose());
         });
         this.bins.clear();
     }

@@ -462,12 +462,6 @@ export function createStory({ move, aim }) {
         position: () => positionAt(scrollY),
         move,
         aim,
-        /* While a film is on screen, a gesture moves through its chapters before it leaves the point. */
-        inner: (dir) => leaving === null
-            && Boolean(film?.playing(keys[active]))
-            && !root.classList.contains('past-journey')
-            && Math.abs(positionAt(scrollY) - active) < 0.25
-            && film.step(dir),
     });
 
     /* A near point is glided to; a far one is reached behind a short curtain. */
@@ -547,8 +541,8 @@ export function createStory({ move, aim }) {
         const part = inside.get(key); // a point that is a part of a film is reached through that film
         const i = keys.indexOf(part ? part.stop : key);
         if (i < 0) return;
-        /* A film's first part is where it opens anyway, unless somebody is coming back to the one they left. */
-        if (part && (part.chapter > 0 || film?.playing(part.stop))) film?.ask(part.stop, part.chapter);
+        /* A link to a part of a video plays it from there, even if it has been seen. */
+        if (part) film?.ask(part.stop, part.chapter);
         jumping = i !== active;
         upwards = false;
         /* Already standing on that film: only the part changes. */

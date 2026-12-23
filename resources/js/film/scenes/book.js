@@ -7,7 +7,7 @@ const ONE = [0.55, 1.35];
 const TWO = [1.6, 2.4];
 
 export default {
-    length: say.end + 2.6,
+    length: say.end + 2.2,
     say,
     shade: { from: 0, side: 'deep' }, // the white page is bright behind the words
 

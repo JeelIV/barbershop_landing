@@ -3,6 +3,7 @@
 // the film. The warm floor lamp and the pale light of the phone are worked out inside these materials instead.
 import { THREE, Builder, mat, mesh, group, boxGeo, glow, contact, canvasTexture, fitText, detail } from './kit.js';
 import { person } from './people.js';
+import { houseplant } from './street.js';
 import { HOME, WINDOW } from './city.js';
 
 /* The room sits behind the warm window of Jordan's building. Everything below is measured from its floor. */
@@ -132,6 +133,7 @@ export function buildHome(scene) {
     still.cyl(0.03, 0.03, 0.62, dark, { x: -1.78, y: 0.34, z: 0.68 }, 10, soft);
     still.cyl(0.2, 0.22, 0.04, dark, { x: -1.78, y: 0.04, z: 0.68 }, 20, soft);
     still.cyl(0.055, 0.05, 0.12, trim, { x: -1.72, y: 0.75, z: 0.62 }, 16, soft);
+    still.add(new THREE.TorusGeometry(0.034, 0.009, 8, 16, Math.PI), trim, { x: -1.673, y: 0.75, z: 0.655, ry: -0.6, rz: -Math.PI / 2 }, soft);
 
     /* Floor lamp: its shade is the light in the room */
     still.cyl(0.19, 0.22, 0.04, dark, { x: -1.72, y: 0.03, z: 1.9 }, 20, soft);
@@ -141,9 +143,7 @@ export function buildHome(scene) {
     root.add(lampGlow);
 
     /* Plant by the window */
-    still.cyl(0.22, 0.16, 0.42, pot, { x: 2.62, y: 0.21, z: 2.05 }, 20, soft);
-    [[0, 0.72, 0, 0.3], [0.14, 1.04, 0.02, 0.2], [-0.16, 0.98, -0.06, 0.22], [0.02, 1.26, -0.02, 0.15]]
-        .forEach(([dx, y, dz, r]) => still.ball(r, leaf, { x: 2.62 + dx, y, z: 2.05 + dz }, 12, soft));
+    houseplant(still, { x: 2.5, z: 1.95, s: 1.05 }, { pot, leaf, dark: leaf, earth: dark, opts: soft });
 
     /* Low shelf with books on one side, pictures on the other walls */
     still.slab(-3, -2.66, 0.0, 0.72, -1.2, 0.5, walnut, 0.02, soft);

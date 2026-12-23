@@ -2,15 +2,15 @@
 import { line, ramp, file } from '../timing.js';
 
 const say = line('walkin', 0.5);
-const GUESS = say.from[1] - 0.2;
-const GO = say.from[2] - 0.2;
+const GUESS = say.from[0] + (say.to[0] - say.from[0]) * 0.55; // "You can only guess."
+const GO = say.from[1] - 0.2;                                  // "So they walk out."
 const IN = [0.1, say.from[0] + 0.9];
-const OUT = [GO + 0.2, say.end + 1.4];
+const OUT = [GO + 0.2, GO + 1.8];
 
 const room = { pos: [[-2.3, 2.15, -6.7], [-1.5, 2.08, -5.8]], target: [[1.05, 1.4, -0.8], [0.45, 1.55, -2.7]], fov: [37, 34], shift: [0.2, 0], tall: { fov: [64, 58], shift: [0, 0.14] } };
 
 export default {
-    length: say.end + 2.6,
+    length: say.end + 2.2,
     say,
     shade: { from: 0, side: 'left' },
 

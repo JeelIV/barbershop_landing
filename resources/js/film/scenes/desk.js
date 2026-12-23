@@ -5,16 +5,17 @@ const MONITOR = [3.7, 1.66, -5.7]; // the calendar grows out of the screen on th
 const TRY = 'Try it: tap the screen';
 const tapping = (t, at) => t >= at && t < at + 0.5;
 
-const arrive = line('calendar', 1.6);
-const IN = 1.9;                        // through the door, to the desk
-const SCREEN = 3.0;
-const LAND = arrive.to[0] + 0.35;      // the booking drops into its place
-const HEADS = arrive.from[1] + 0.25;   // one column for each barber
-const GAPS = arrive.from[1] + 2.1;     // ... so open gaps are easy to see
-const WALK = arrive.from[3] + 0.75;    // a tap on a free time
+const arrive = line('calendar', 1.7);
+const IN = 1.2;                        // through the door, to the desk
+const SCREEN = 2.0;
+const LAND = 2.8;                      // the booking drops into its place
+const HEADS = 3.5;                     // one column for each barber
+const GAPS = 4.3;                      // ... so open gaps are easy to see
+const WALK = 5.3;                      // a tap on a free time
+const END = 7.4;
 
 export const calendar = {
-    length: arrive.end + 1.6,
+    length: END,
     say: arrive,
     music: 'day',
     flash: IN,
@@ -54,7 +55,7 @@ export const calendar = {
         { url: file('shimmer'), at: 0.2, volume: 0.24 },
         { url: file('door'), at: IN - 0.75, volume: 0.14 },
         { url: file('whoosh'), at: IN - 0.25, volume: 0.24 },
-        { url: file('room'), at: IN, loop: true, end: arrive.end + 1.6, volume: 0.22 },
+        { url: file('room'), at: IN, loop: true, end: END, volume: 0.22 },
         { url: file('pop'), at: SCREEN, volume: 0.2 },
         { url: file('chime'), at: LAND, volume: 0.28 },
         { url: file('click'), at: WALK, volume: 0.32 },
@@ -62,12 +63,13 @@ export const calendar = {
     ],
 };
 
-const sure = line('confirm', 0.4);
+const sure = line('confirm', 0.3);
 const OK = sure.to[0] + 0.05;          // the tap on Confirm
-const MOVE = sure.from[1] + 0.3;       // or somewhere else
+const MOVE = OK + 1.3;                 // or somewhere else
+const SURE = 5.2;
 
 export const confirm = {
-    length: sure.end + 1.8,
+    length: SURE,
     say: sure,
     music: 'day',
     shade: { from: 0, side: 'left' },
@@ -98,7 +100,7 @@ export const confirm = {
     },
 
     sounds: [
-        { url: file('room'), at: 0, loop: true, end: sure.end + 1.8, volume: 0.22 },
+        { url: file('room'), at: 0, loop: true, end: SURE, volume: 0.22 },
         { url: file('click'), at: OK, volume: 0.34 },
         { url: file('chime'), at: OK + 0.2, volume: 0.22 },
     ],

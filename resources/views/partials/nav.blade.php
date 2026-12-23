@@ -11,7 +11,7 @@
         <nav aria-label="Sections">
             @foreach (['stop-ring' => 'Problems', 'stop-turn' => 'What you get', 'pricing' => 'Pricing', 'faq' => 'Questions'] as $anchor => $label)
                 @if (in_array(str_replace('stop-', '', $anchor), $keys) && ($anchor !== 'pricing' || $settings['show_pricing']))
-                    <a href="#{{ $anchor }}" data-jump>{{ $label }}</a>
+                    <a href="#{{ $anchor }}" data-jump @class(['nav-price' => $anchor === 'pricing'])>{{ $label }}</a>
                 @endif
             @endforeach
         </nav>

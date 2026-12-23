@@ -1,4 +1,4 @@
-// Which stops are told together as one film, in order. One scroll, one film.
+// Which stops are told together as one film, in order. One scroll, one film: its chapters play by themselves.
 export const FILMS = [
     { beats: ['ring', 'book', 'walkin', 'closed'], next: 'Scroll for the next part' },
     { beats: ['slips', 'payday', 'turn'], next: 'Scroll to see it work' },

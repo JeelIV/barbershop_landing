@@ -1,8 +1,12 @@
 // Inside the shop: waiting bench, front desk, chairs, counter and back wall, one station per chapter.
-import { THREE, Builder, PALETTE as P, mat, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, bubble } from './kit.js';
+import { THREE, Builder, PALETTE as P, mat, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, squash, bubble } from './kit.js';
 import { person, head, hand as fist, bone, tone, standingLegs } from './people.js';
 import { buildProps } from './props.js';
 import { buildDecor } from './decor.js';
+import { SHADES as S, shelfRow, priceTag, disinfectant, clippers, comb, sprayer, tin, bottle, shavingBrush, mug, dryer, tipJar, cardReader, biro, magazine, framed, broom, clippings, hook, handPhone } from './goods.js';
+import { barberChair, cashRegister, REGISTER_SCREEN, telephone, washChair } from './fixtures.js';
+import { flat, labelMat, litLabelMat, redrawLabels } from './labels.js';
+import { houseplant } from './street.js';
 
 const BARBERS = ['Sam', 'Alex', 'Riley'];
 const SLOTS = ['1:00 PM', '1:45 PM', '2:30 PM', '3:15 PM', '4:00 PM'];
@@ -82,9 +86,9 @@ export function buildInterior(scene) {
     still.cyl(0.06, 0.06, 0.55, P.brass, { x: -4.3, y: 0.27, z: -2.9 });
     still.cyl(0.3, 0.33, 0.04, P.brass, { x: -4.3, y: 0.02, z: -2.9 }, 24);
     root.add(contact(1.4, 1.4, -4.3, -2.9));
-    still.box(0.34, 0.03, 0.46, P.red, { x: -4.42, y: 0.6, z: -3.05, ry: 0.3 }, 0.005);
-    still.box(0.32, 0.03, 0.44, P.blue, { x: -4.4, y: 0.63, z: -3.03, ry: -0.15 }, 0.005);
-    still.cyl(0.09, 0.075, 0.15, P.white, { x: -4.05, y: 0.66, z: -2.65 });
+    magazine(still, { x: -4.44, y: 0.585, z: -3.1, ry: Math.PI / 2 + 0.35 }, 'fades');
+    magazine(still, { x: -4.36, y: 0.607, z: -3.04, ry: Math.PI / 2 - 0.12 }, 'sharp');
+    mug(still, { x: -4.05, y: 0.585, z: -2.65, ry: -0.7, s: 1.45 });
     const steam = [0, 1, 2, 3].map(() => {
         const s = glow('#ffffff', 0.16, { x: -4.05, y: 0.8, z: -2.65 }, 0.25);
         root.add(s);
@@ -140,15 +144,7 @@ export function buildInterior(scene) {
         root.add(mesh(new THREE.PlaneGeometry(0.7, 0.92), new THREE.MeshStandardMaterial({ map: posterArt(bg, fg, label, cut) }), { x: -5.93, y: 2.4, z, ry: Math.PI / 2 }, { cast: false }));
     });
     const plant = (x, z, s = 1) => {
-        still.cyl(0.3 * s, 0.22 * s, 0.5 * s, P.pot, { x, y: 0.25 * s, z });
-        for (let i = 0; i < 11; i++) {
-            const a = i * 2.4;
-            const h = 0.75 * s + (i % 4) * 0.19 * s;
-            still.cyl(0.012, 0.012, h - 0.4 * s, P.leafDark, { x: x + Math.cos(a) * 0.08, y: (h + 0.4 * s) / 2, z: z + Math.sin(a) * 0.08 }, 5);
-            const leaf = new THREE.SphereGeometry(0.22 * s, 10, 6);
-            leaf.scale(1, 0.14, 0.62);
-            still.add(leaf, i % 2 ? P.leaf : P.leafDark, { x: x + Math.cos(a) * 0.26 * s, y: h, z: z + Math.sin(a) * 0.26 * s, ry: -a, rz: -0.35 });
-        }
+        houseplant(still, { x, z, s, ry: x });
         root.add(contact(1.1 * s, 1.1 * s, x, z));
     };
     plant(-5.35, -0.75, 1.1);
@@ -157,26 +153,12 @@ export function buildInterior(scene) {
     plant(5.4, -15.2, 1.15);
 
     /* A person, built facing +z. Used for Jordan on the bench and Sam with a phone. */
-    const eyesAt = (x, y, z) => [-x, x].map((side) => mesh(ballGeo(0.022, 8), P.black, { x: side, y, z }, { cast: false }));
-    const screenGlow = new THREE.MeshBasicMaterial({ color: '#cfe4ff', toneMapped: false });
-    const limb = (material, from, to, radius) => {
-        const a = new THREE.Vector3(...from);
-        const b = new THREE.Vector3(...to);
-        const m = mesh(cylGeo(radius, radius * 0.85, a.distanceTo(b), 10), material, {});
-        m.position.copy(a).add(b).multiplyScalar(0.5);
-        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
-        return m;
-    };
-    const handPhone = (y, z) => group({ y, z, rx: 0.55 },
-        mesh(boxGeo(0.16, 0.28, 0.02, 0.012), P.black, {}, { cast: false }),
-        mesh(new THREE.PlaneGeometry(0.14, 0.25), screenGlow, { z: -0.012, ry: Math.PI }, { cast: false }));
-
     const jordanBody = person({
         skin: '#c99274', shirt: '#3f6f63', style: 'short', hipY: 0.72, shoulderY: 1.3, headY: 1.63,
         arms: [-1, 1].map((side) => [[side * 0.23, 1.25, 0], [side * 0.29, 0.99, 0.13], [side * 0.085, 1.1, 0.39]]),
         legs: [-1, 1].map((side) => [[side * 0.11, 0.73, 0], [side * 0.14, 0.72, 0.45], [side * 0.14, 0.14, 0.53]]),
     });
-    const jordan = group({ x: -5.35, z: -3.65, ry: Math.PI / 2 }, jordanBody.root, handPhone(1.19, 0.42));
+    const jordan = group({ x: -5.35, z: -3.65, ry: Math.PI / 2 }, jordanBody.root, handPhone({ y: 1.19, z: 0.42 }));
     root.add(jordan);
 
     /* ---- Front desk (calendar) ---- */
@@ -228,14 +210,26 @@ export function buildInterior(scene) {
     monitor.add(
         mesh(cylGeo(0.05, 0.05, 0.2, 12), P.chrome, { x: 0, y: -0.46, z: -0.04 }),
         mesh(cylGeo(0.22, 0.24, 0.03, 24), P.chrome, { x: 0, y: -0.52, z: -0.04 }));
-    const handset = group({ y: 0.15 },
-        mesh(boxGeo(0.36, 0.055, 0.08, 0.025), P.red, {}),
-        mesh(boxGeo(0.09, 0.07, 0.11, 0.03), P.red, { x: -0.15, y: -0.025 }),
-        mesh(boxGeo(0.09, 0.07, 0.11, 0.03), P.red, { x: 0.15, y: -0.025 }));
-    const deskPhone = group({ x: 3.1, y: 1.13, z: -5.4, ry: -0.5 },
-        mesh(boxGeo(0.34, 0.1, 0.26, 0.04), P.red, { y: 0.05 }),
-        mesh(cylGeo(0.07, 0.07, 0.02, 20), P.cream, { y: 0.09, z: 0.09, rx: 0.5 }),
-        handset);
+    {
+        /* Keyboard and mouse, so it is plainly a computer */
+        const b = new Builder();
+        b.box(0.52, 0.02, 0.18, S.steel, { x: 0.05, y: -0.515, z: 0.33, rx: 0.05 }, 0.008);
+        for (let i = 0; i < 48; i++) b.box(0.034, 0.012, 0.03, P.white, { x: -0.18 + (i % 12) * 0.0415, y: -0.5 + (1.5 - Math.floor(i / 12)) * 0.002, z: 0.272 + Math.floor(i / 12) * 0.038 }, 0, noCast);
+        b.add(squash(0.04, 0.8, 0.5, 1.25, 14), P.white, { x: 0.4, y: -0.515, z: 0.34 });
+        b.box(0.004, 0.006, 0.026, P.black, { x: 0.4, y: -0.496, z: 0.318 }, 0, noCast);
+        b.build(monitor);
+    }
+    const handset = group({ y: 0.2 });
+    const deskPhone = group({ x: 3.1, y: 1.13, z: -5.4, ry: 0.32 });
+    {
+        const body = new Builder();
+        const receiver = new Builder();
+        telephone(body, receiver);
+        body.build(deskPhone);
+        receiver.build(handset);
+        handset.position.z = -0.035;
+        deskPhone.add(handset);
+    }
     root.add(deskPhone);
     const rings = [0, 1, 2].map(() => {
         const ring = mesh(new THREE.TorusGeometry(0.22, 0.008, 8, 40),
@@ -247,11 +241,15 @@ export function buildInterior(scene) {
 
     /* How much of the right-hand page has been written: a film writes it in front of you. */
     const written = { one: 1, two: 1, circle: 1 };
-    const page = (rows) => canvasTexture(320, 420, (ctx, w, h) => {
+    const page = (title, rows) => canvasTexture(320, 420, (ctx, w, h) => {
         ctx.fillStyle = '#fbf4e2';
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#c63d32';
         ctx.fillRect(58, 0, 3, h);
+        ctx.fillStyle = '#1c2c49';
+        ctx.font = font(27, 900);
+        ctx.textAlign = 'left';
+        ctx.fillText(title, 74, 42);
         ctx.strokeStyle = 'rgba(36,86,166,0.3)';
         ctx.lineWidth = 2;
         for (let y = 62; y < h; y += 58) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
@@ -283,36 +281,50 @@ export function buildInterior(scene) {
         });
     });
     const leaf = (map, x) => mesh(new THREE.PlaneGeometry(0.4, 0.52), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }), { x, y: 0.035, rx: -Math.PI / 2 }, { cast: false });
-    const clashPage = page([['2:00', ''], ['2:30', 'Jordan', false, 'one'], ['2:30', 'Marcus??', true, 'two'], ['3:00', '']]);
-    const pen = mesh(cylGeo(0.012, 0.012, 0.34, 8), P.brass, { x: 0.02, y: 0.055, z: 0.04, rx: Math.PI / 2, rz: 0.4 });
+    const clashPage = page('AFTERNOON', [['2:00', ''], ['2:30', 'Jordan', false, 'one'], ['2:30', 'Marcus??', true, 'two'], ['3:00', '']]);
+    const pen = group({ x: 0.03, y: 0.05, z: 0.05, ry: 0.4 });
+    {
+        const b = new Builder();
+        biro(b, { s: 0.95 });
+        b.build(pen);
+    }
     const paperBook = group({ x: 3.75, y: 1.13, z: -5.55, ry: -0.35 },
-        mesh(boxGeo(0.86, 0.03, 0.58, 0.012), P.walnut, { y: 0.015 }),
-        leaf(page([['1:00', 'Marcus'], ['1:45', 'Theo'], ['3:15', 'Devon'], ['4:00', 'Chris']]), -0.205),
+        mesh(boxGeo(0.88, 0.018, 0.6, 0.008), P.walnut, { y: 0.009 }),
+        mesh(boxGeo(0.82, 0.024, 0.53, 0.006), P.white, { y: 0.02 }, noCast), // the other pages
+        mesh(boxGeo(0.013, 0.004, 0.62), P.red, { x: 0.004, y: 0.034, z: 0.03 }, noCast), // ribbon
+        leaf(page('SATURDAY', [['1:00', 'Marcus'], ['1:45', 'Theo'], ['3:15', 'Devon'], ['4:00', 'Chris']]), -0.205),
         leaf(clashPage, 0.205),
         pen);
     root.add(paperBook);
     still.cyl(0.11, 0.14, 0.04, P.black, { x: 4.62, y: 1.15, z: -5.8 });
     still.cyl(0.012, 0.012, 0.55, P.brass, { x: 4.62, y: 1.42, z: -5.8 });
-    still.cyl(0.07, 0.17, 0.16, P.navy, { x: 4.55, y: 1.72, z: -5.74, rx: 0.4 });
+    still.cyl(0.07, 0.17, 0.16, P.red, { x: 4.55, y: 1.72, z: -5.74, rx: 0.4 }, 24);
+    still.ball(0.05, bulbMat, { x: 4.555, y: 1.655, z: -5.715 }, 12, noCast);
     const deskHalo = glow('#ffd690', 0.9, { x: 4.53, y: 1.6, z: -5.68 }, 0.35);
     root.add(deskHalo);
 
     /* ---- Chairs and mirrors ---- */
-    const bottles = (x, y, z, n, spread) => {
-        for (let i = 0; i < n; i++) {
-            const h = 0.16 + ((i * 7) % 4) * 0.045;
-            const colour = [P.navy, P.red, P.brass, P.white, P.leafDark][(i * 3) % 5];
-            const bz = z - spread / 2 + (i * spread) / Math.max(n - 1, 1);
-            still.cyl(0.045, 0.055, h, colour, { x, y: y + h / 2, z: bz }, 10);
-            still.cyl(0.02, 0.02, 0.05, P.black, { x, y: y + h + 0.025, z: bz }, 8);
-        }
-    };
     const stations = [-6.6, -9.6, -12.7];
     stations.forEach((z) => {
         still.box(0.08, 2.15, 1.7, P.brass, { x: -5.95, y: 2.5, z }, 0.03, noCast);
         still.box(0.04, 2.0, 1.55, P.mirror, { x: -5.9, y: 2.5, z }, 0, noCast);
         still.box(0.46, 0.08, 2.0, P.walnut, { x: -5.72, y: 1.34, z }, 0.02);
-        bottles(-5.7, 1.38, z, 5, 1.3);
+        /* What a barber reaches for, left to right */
+        still.within({ x: -5.68, y: 1.38, z, ry: Math.PI / 2 }, () => {
+            disinfectant(still, { x: 0.74, z: 0.02, s: 1.35 });
+            sprayer(still, { x: 0.52, z: -0.02, ry: 0.35, s: 1.2 });
+            tin(still, { x: 0.3, z: 0.06, ry: 0.15, s: 1.1 }, { color: P.navy, label: 'pomade' });
+            bottle(still, { x: 0.1, z: -0.02, ry: -0.1, s: 1.2 }, { color: S.green, label: 'tonic' });
+            comb(still, { x: -0.04, y: 0.006, z: 0.165, rx: -Math.PI / 2, rz: 0.1, s: 1.15 }, { color: P.red });
+            mug(still, { x: -0.13, z: 0.02, ry: 2.6, s: 1.1 }, { color: S.wine, foam: true });
+            shavingBrush(still, { x: -0.27, z: 0.05, s: 1.15 });
+            still.cyl(0.055, 0.062, 0.03, P.black, { x: -0.47, y: 0.015, z: 0.02 }, 20); // the clippers in their stand
+            clippers(still, { x: -0.47, y: 0.022, z: 0.02, ry: 0.25, s: 1.3 }, { cord: false });
+            /* The dryer hangs next to the mirror, its cord under it */
+            hook(still, { x: -0.955, y: 0.58, z: -0.24 });
+            dryer(still, { x: -0.955, y: 0.52, z: -0.13, ry: -0.5, s: 1.1 }, { color: P.red });
+        });
+        [-0.42, 0, 0.42].forEach((dz) => root.add(mesh(ballGeo(0.085, 18), bulbMat, { x: -5.79, y: 3.74, z: z + dz }, noCast)));
         still.box(0.14, 0.09, 1.2, P.brass, { x: -5.88, y: 3.72, z }, 0.03, noCast);
         const halo = glow('#ffdca0', 1.7, { x: -5.7, y: 3.6, z }, 0.3);
         root.add(halo);
@@ -322,18 +334,7 @@ export function buildInterior(scene) {
     const chair = (x, z, ry) => {
         const g = group({ x, z, ry });
         const b = new Builder();
-        b.cyl(0.46, 0.5, 0.09, P.chrome, { y: 0.045 }, 32);
-        b.cyl(0.1, 0.12, 0.44, P.chrome, { y: 0.3 });
-        b.box(0.8, 0.18, 0.74, P.leather, { y: 0.62 }, 0.08);
-        b.box(0.76, 0.9, 0.18, P.leather, { y: 1.14, z: -0.38, rx: -0.14 }, 0.09);
-        b.box(0.38, 0.22, 0.13, P.leather, { y: 1.72, z: -0.47, rx: -0.14 }, 0.06);
-        b.cyl(0.02, 0.02, 0.2, P.chrome, { y: 1.58, z: -0.45 });
-        [-0.46, 0.46].forEach((ax) => {
-            b.box(0.13, 0.1, 0.68, P.leather, { x: ax, y: 0.9, z: -0.02 }, 0.04);
-            b.box(0.09, 0.28, 0.09, P.chrome, { x: ax, y: 0.73, z: 0.22 }, 0.02);
-        });
-        b.box(0.6, 0.06, 0.28, P.chrome, { y: 0.22, z: 0.56, rx: 0.35 }, 0.02);
-        b.box(0.07, 0.07, 0.42, P.chrome, { y: 0.28, z: 0.36, rx: -0.4 }, 0.02);
+        barberChair(b);
         b.build(g);
         g.add(contact(1.5, 1.5, 0, 0));
         root.add(g);
@@ -344,50 +345,102 @@ export function buildInterior(scene) {
     const idleChair = chair(-4.35, stations[2], 1.5);
 
     /* A client under the cape, and a barber at work behind */
-    const capeMat = accentMat;
-    // Rounded shoulders, so the cape reads as cloth over a person rather than a cone.
-    const capeShape = [[0.57, 0.7], [0.54, 0.82], [0.44, 1.08], [0.41, 1.3], [0.35, 1.46], [0.22, 1.55], [0.09, 1.58]];
-    const cape = mesh(new THREE.LatheGeometry(capeShape.map(([x, y]) => new THREE.Vector2(x, y)), 32), capeMat, { z: 0.02 });
-    cape.scale.z = 0.8;
+    /* The cape: round the neck, over the shoulders and the arms on the rests, down over the knees, falling in folds. */
+    const STRIPES = 16;
+    const pinstripes = canvasTexture(256, 8, (ctx, w, h) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(16,20,38,0.55)';
+        for (let x = 7; x < w; x += w / STRIPES) ctx.fillRect(x, 0, 2, h);
+    }, { repeat: [1, 1] });
+    const capeMat = mat(state.accent, { roughness: 0.7, map: pinstripes, side: THREE.DoubleSide });
+    /* [height, half width, reach to the back, reach to the front, how square] from the neck to the hem */
+    const CAPE = [
+        [1.605, 0.082, 0.085, 0.078, 1], [1.578, 0.12, 0.1, 0.098, 1], [1.556, 0.2, 0.112, 0.115, 0.95], [1.525, 0.272, 0.122, 0.135, 0.9], [1.47, 0.312, 0.13, 0.155, 0.85], [1.38, 0.328, 0.135, 0.172, 0.8],
+        [1.26, 0.342, 0.14, 0.188, 0.76], [1.15, 0.365, 0.145, 0.21, 0.7], [1.09, 0.42, 0.15, 0.26, 0.6], [1.055, 0.51, 0.16, 0.36, 0.5], [1.03, 0.56, 0.17, 0.5, 0.46], [0.985, 0.578, 0.18, 0.615, 0.46],
+        [0.9, 0.584, 0.18, 0.655, 0.48], [0.78, 0.588, 0.18, 0.67, 0.5], [0.65, 0.594, 0.18, 0.682, 0.52], [0.5, 0.602, 0.18, 0.695, 0.55],
+    ];
+    const [AROUND, DOWN] = [96, 48];
+    const capeGeo = new THREE.PlaneGeometry(1, 1, AROUND, DOWN);
+    {
+        const { position: p, uv } = capeGeo.attributes;
+        const spread = (value, square) => Math.sign(value) * Math.abs(value) ** square;
+        for (let i = 0; i < p.count; i++) {
+            const a = (p.getX(i) + 0.5) * Math.PI * 2; // 0 is behind the neck
+            const v = 0.5 - p.getY(i);
+            const at = v * (CAPE.length - 1);
+            const n = Math.min(Math.floor(at), CAPE.length - 2);
+            const k = at - n;
+            const [y, wide, rear, front, square] = CAPE[n].map((value, m) => value + (CAPE[n + 1][m] - value) * k);
+            const [sx, cz] = [Math.sin(a), -Math.cos(a)];
+            const fall = Math.max(v - 0.68, 0) / 0.32; // folds only where the cloth hangs free
+            const fold = 1 + 0.045 * fall * Math.sin(a * 11 + Math.sin(a * 3) * 1.6);
+            const x = spread(sx, square) * wide * fold;
+            /* Over the lap the cloth sinks between the arms of the chair and lifts again over each knee. */
+            const lap = Math.exp(-(((v - 0.68) / 0.1) ** 2)) * Math.max(cz, 0);
+            const sink = lap * (0.045 * Math.exp(-((Math.abs(x) - 0.16) ** 2) / 0.006) - 0.085 * Math.max(1 - (x / 0.46) ** 2, 0));
+            p.setXYZ(i, x, y + sink + (cz > 0 ? 0 : 0.2 * fall) + Math.sin(a * 11 + 1) * 0.012 * fall, spread(cz, square) * (cz > 0 ? front : rear) * fold);
+        }
+        /* The stripes keep their distance all the way down, counted from the middle of the front, like real cloth. */
+        const row = AROUND + 1;
+        const step = (i) => Math.hypot(p.getX(i) - p.getX(i - 1), p.getZ(i) - p.getZ(i - 1));
+        for (let r = 0; r <= DOWN; r++) {
+            const lengths = [0];
+            for (let c = 1; c < row; c++) lengths.push(lengths[c - 1] + step(r * row + c));
+            for (let c = 0; c < row; c++) uv.setXY(r * row + c, (lengths[c] - lengths[AROUND / 2]) / (STRIPES * 0.05), 0.5);
+        }
+        capeGeo.computeVertexNormals();
+    }
+    const cape = mesh(capeGeo, capeMat, { z: 0.0 });
     const clientHead = head({ skin: '#c99274', style: 'fade', beard: true });
     clientHead.position.set(0, 1.77, -0.05);
+    const clientLegs = group({});
+    {
+        const b = new Builder();
+        const jeans = tone('#35496e', 0.85);
+        const shoe = tone('#e9e3d6', 0.6);
+        [-0.15, 0.15].forEach((x) => {
+            bone(b, jeans, [x, 0.72, 0.52], [x, 0.36, 0.6], 0.085, 0.066);
+            b.box(0.12, 0.1, 0.17, shoe, { x, y: 0.31, z: 0.6, rx: 0.3 }, 0.045);
+            b.add(squash(0.066, 0.94, 0.66, 1.3, 14), shoe, { x, y: 0.265, z: 0.7, rx: 0.3 });
+            b.box(0.13, 0.024, 0.28, tone('#c63d32', 0.6), { x, y: 0.25, z: 0.645, rx: 0.3 }, 0.01);
+        });
+        /* Cut hair on the shoulders of the cape */
+        for (let i = 0; i < 16; i++) b.add(new THREE.TorusGeometry(0.014, 0.0045, 4, 7, 3.2), tone('#2b1d16', 0.85), { x: (i % 2 ? 1 : -1) * (0.15 + (i % 5) * 0.026), y: 1.528 - (i % 5) * 0.012, z: ((i * 7) % 9 - 4) * 0.018, rx: 1.4, ry: i, rz: i * 2 });
+        b.build(clientLegs);
+    }
     const client = group({},
         cape,
         mesh(cylGeo(0.07, 0.085, 0.14, 14), P.skin, { y: 1.6, z: -0.05 }),
         mesh(new THREE.TorusGeometry(0.1, 0.024, 8, 24), P.white, { y: 1.575, z: -0.03, rx: Math.PI / 2 }, noCast),
         clientHead,
-        mesh(boxGeo(0.14, 0.1, 0.26, 0.045), P.black, { x: -0.15, y: 0.32, z: 0.55, rx: 0.35 }),
-        mesh(boxGeo(0.14, 0.1, 0.26, 0.045), P.black, { x: 0.15, y: 0.32, z: 0.55, rx: 0.35 }),
-        mesh(cylGeo(0.085, 0.07, 0.42, 14), P.denim, { x: -0.15, y: 0.52, z: 0.46, rx: 0.2 }),
-        mesh(cylGeo(0.085, 0.07, 0.42, 14), P.denim, { x: 0.15, y: 0.52, z: 0.46, rx: 0.2 }));
+        clientLegs);
     busyChair.add(client);
 
     const shirt = '#f3efe6';
     // Beside the chair and turned to the client, so the chair back does not hide the barber.
-    const barberBody = person({ skin: '#8d5f46', shirt, style: 'fade', beard: true, apron: '#111b30', legs: standingLegs() });
+    const barberBody = person({ skin: '#8d5f46', shirt, style: 'fade', beard: true, apron: '#1b2a4a', wear: 'shirt', towel: '#c63d32', legs: standingLegs() });
     const barber = group({ x: -0.76, z: -0.42, ry: 1.15 }, barberBody.root);
     const arms = [-1, 1].map((side) => {
         const b = new Builder();
         bone(b, tone(shirt), [0, -0.02, 0], [side * 0.02, -0.2, 0.14], 0.078, 0.06);
         bone(b, tone('#8d5f46', 0.62), [side * 0.02, -0.2, 0.14], [-side * 0.1, -0.2, 0.5], 0.048, 0.036);
-        fist(b, tone('#8d5f46', 0.62), [-side * 0.1, -0.19, 0.52], side);
+        fist(b, tone('#8d5f46', 0.62), [-side * 0.1, -0.19, 0.52], side, [-side * 0.12, 0.05, 0.36], 0.9);
+        /* Clippers in the right hand, a comb in the left */
+        if (side > 0) clippers(b, { x: -0.13, y: -0.285, z: 0.458, rx: 0.7, rz: 0.04, s: 1.6 }, { body: P.white, cord: false }); // blades up, along the side of the head
+        else comb(b, { x: 0.13, y: -0.15, z: 0.62, ry: 0.35, rx: -0.5 }, { color: P.red, long: 0.24 });
         const shoulder = group({ x: side * 0.25, y: 1.56, rx: -0.4 });
         b.build(shoulder);
         barber.add(shoulder);
         return shoulder;
     });
-    const blades = [-1, 1].map((side) => {
-        const blade = group({ y: -0.19, z: 0.56 }, mesh(boxGeo(0.022, 0.012, 0.22), P.chrome, { x: side * 0.012, z: 0.08 }, noCast));
-        arms[1].add(blade);
-        return blade;
-    });
     busyChair.add(barber);
 
     const samBody = person({
-        skin: '#8d5f46', shirt, style: 'fade', beard: true, apron: '#111b30', legs: standingLegs(),
+        skin: '#8d5f46', shirt, style: 'fade', beard: true, apron: '#1b2a4a', wear: 'shirt', towel: '#c63d32', legs: standingLegs(), grip: 0.8,
         arms: [-1, 1].map((side) => [[side * 0.25, 1.52, 0], [side * 0.31, 1.22, 0.07], [side * 0.08, 1.33, 0.36]]),
     });
-    const sam = group({ x: -2.9, z: -8.3, ry: 1.07 }, samBody.root, handPhone(1.41, 0.39));
+    const sam = group({ x: -2.9, z: -8.3, ry: 1.07 }, samBody.root, handPhone({ y: 1.41, z: 0.39 }));
     root.add(sam);
     const samShadow = contact(1, 1, -2.9, -8.3);
     root.add(samShadow);
@@ -396,7 +449,7 @@ export function buildInterior(scene) {
 
     /* Someone just in from the street, asking for a chair */
     const walkBody = person({
-        skin: '#c99274', shirt: '#b4553f', hair: '#6a3f24', style: 'bun', legs: standingLegs(0.14), walking: true,
+        skin: '#c99274', shirt: '#b4553f', hair: '#6a3f24', style: 'bun', legs: standingLegs(0.14), walking: true, bag: '#7a4a2c',
         arms: [[[-0.25, 1.52, 0], [-0.33, 1.2, 0], [-0.34, 0.9, 0.07]], [[0.25, 1.52, 0], [0.42, 1.3, 0.08], [0.4, 1.58, 0.22]]],
     });
     const walkIn = group({ x: 0.3, z: -3.1, ry: 0.65 }, walkBody.root);
@@ -413,8 +466,16 @@ export function buildInterior(scene) {
     still.box(0.03, 0.09, 2.4, P.brass, { x: 3.36, y: 0.14, z: -10.7 });
     still.box(0.03, 0.06, 2.4, accentMat, { x: 3.36, y: 0.9, z: -10.7 });
     root.add(contact(2.2, 3.4, 3.95, -10.7));
-    still.box(0.46, 0.24, 0.44, P.navyDeep, { x: 3.7, y: 1.31, z: -10.2 }, 0.05);
-    still.box(0.34, 0.02, 0.06, P.black, { x: 3.7, y: 1.44, z: -10.2 });
+    const till = { x: 3.7, y: 1.185, z: -10.2, ry: -1.05 };
+    still.within(till, () => cashRegister(still));
+    /* The amount on the register's display */
+    const amountMap = canvasTexture(256, 100, (ctx, w, h) => {
+        ctx.fillStyle = '#0c1f1a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#7dffc4';
+        fitText(ctx, state.before ? '$0.00' : `$${state.total}`, w / 2, h * 0.56, w - 24, 84, 800, 'normal');
+    });
+    root.add(group(till, mesh(new THREE.PlaneGeometry(0.225, 0.082), new THREE.MeshBasicMaterial({ map: amountMap, toneMapped: false }), REGISTER_SCREEN, { cast: false })));
     const receiptDraw = (ctx, w, h) => {
         ctx.fillStyle = '#fffdf7';
         ctx.fillRect(0, 0, w, h);
@@ -445,15 +506,16 @@ export function buildInterior(scene) {
     const receiptMap = canvasTexture(320, 400, receiptDraw);
     const paperGeo = new THREE.PlaneGeometry(0.42, 0.53);
     paperGeo.translate(0, 0.265, 0);
-    const paper = mesh(paperGeo, new THREE.MeshBasicMaterial({ map: receiptMap, side: THREE.DoubleSide, toneMapped: false }), { x: 3.7, y: 1.44, z: -10.2, ry: -1.05, rx: 0 }, { cast: false });
+    const paper = mesh(paperGeo, new THREE.MeshBasicMaterial({ map: receiptMap, side: THREE.DoubleSide, toneMapped: false }), { x: 3.7, y: 1.436, z: -10.2, ry: -1.05, rx: 0 }, { cast: false });
     paper.scale.y = 0.001;
     root.add(paper);
     const slips = group({ x: 3.72, y: 1.19, z: -10.66 });
-    const slipPaper = [P.white, P.cream, mat('#f4e19a', { roughness: 0.9 })];
+    const slipKinds = ['slipFade', 'slipCut', 'slipBeard'];
+    const slipGeo = slipKinds.map((name) => flat(name, 0.2, 0.144).rotateX(-Math.PI / 2));
     const sheets = Array.from({ length: 22 }, (_, i) => {
         const a = i * 2.39;
         const reach = 0.05 + (i % 5) * 0.045;
-        const sheet = mesh(boxGeo(0.11, 0.004, 0.2), slipPaper[i % 3], { x: Math.cos(a) * reach, y: 0.004 + i * 0.0055, z: Math.sin(a) * reach, ry: a * 1.7, rz: ((i % 3) - 1) * 0.05 }, { cast: false });
+        const sheet = mesh(slipGeo[i % 3], labelMat, { x: Math.cos(a) * reach, y: 0.004 + i * 0.0055, z: Math.sin(a) * reach, ry: a * 1.7, rz: ((i % 3) - 1) * 0.05 }, { cast: false });
         slips.add(sheet);
         return { sheet, y: sheet.position.y, rz: sheet.rotation.z };
     });
@@ -462,15 +524,50 @@ export function buildInterior(scene) {
     calculator.scale.setScalar(1.35);
     slips.add(calculator);
     root.add(slips);
-    still.box(0.2, 0.05, 0.34, P.black, { x: 3.55, y: 1.22, z: -11.0, ry: 0.2 }, 0.02);
-    still.box(0.14, 0.01, 0.12, mat('#7fd1b0', { emissive: '#3fbf8f', emissiveIntensity: 0.6 }), { x: 3.55, y: 1.25, z: -11.06, ry: 0.2 });
-    bottles(4.25, 1.19, -11.4, 6, 0.9);
-    still.cyl(0.13, 0.11, 0.26, P.glass, { x: 3.75, y: 1.32, z: -11.55 }, 20, noCast);
-    [0, 1, 2, 3].forEach((i) => still.cyl(0.07, 0.07, 0.022, P.brass, { x: 3.73 + (i % 2) * 0.03, y: 1.21 + i * 0.025, z: -11.55 }, 16));
-    [2.1, 2.85].forEach((y) => {
-        still.box(0.3, 0.06, 2.6, P.walnut, { x: 5.85, y, z: -10.7 }, 0.01);
-        bottles(5.82, y + 0.03, -10.7, 11, 2.3);
+    cardReader(still, { x: 3.52, y: 1.185, z: -10.98, ry: -1.15, s: 1.05 }, litLabelMat);
+    tipJar(still, { x: 3.62, y: 1.185, z: -11.5, ry: -1.1 });
+    still.within({ x: 4.2, y: 1.185, z: -11.35, ry: -Math.PI / 2 }, () => shelfRow(still, {}, 0.86, 5, 2));
+    /* Things to take home, each shelf with its prices */
+    [2.1, 2.85].forEach((y, row) => still.within({ x: 5.84, y, z: -10.7, ry: -Math.PI / 2 }, () => {
+        still.box(2.6, 0.06, 0.3, P.walnut, {}, 0.01);
+        shelfRow(still, { y: 0.03 }, 2.36, 12, row * 3);
+        [-0.95, -0.32, 0.32, 0.95].forEach((x, i) => priceTag(still, { x, y: -0.002, z: 0.156 }, ['tag18', 'tag14', 'tag22'][(i + row) % 3]));
+        [-1.15, 1.15].forEach((x) => still.box(0.03, 0.16, 0.2, P.brass, { x, y: -0.1, z: -0.04 }, 0.006, noCast));
+    }));
+    still.within({ x: 5.96, y: 3.42, z: -10.7, ry: -Math.PI / 2 }, () => {
+        still.box(1.5, 0.32, 0.04, P.walnut, {}, 0.012, noCast);
+        still.add(flat('sale', 0.26, 1.42), labelMat, { z: 0.0215 }, noCast);
     });
+    /* The papers every barbershop has on its wall */
+    still.within({ x: 5.96, y: 2.55, z: -6.62, ry: -Math.PI / 2 }, () => {
+        framed(still, { x: -0.36, y: 0.12 }, 'license', 0.44);
+        framed(still, { x: 0.38, y: 0.12 }, 'award', 0.44);
+        framed(still, { x: 0, y: -0.4 }, 'dollar', 0.17);
+    });
+
+    /* Small striped poles between the mirrors, turning like the one outside */
+    const poleMap = canvasTexture(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#f7f5ef';
+        ctx.fillRect(0, 0, w, h);
+        [[0, '#c63d32'], [h / 2, '#2456a6']].forEach(([offset, color]) => {
+            ctx.fillStyle = color;
+            for (let k = -1; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(0, k * h + offset); ctx.lineTo(w, k * h + offset - h); ctx.lineTo(w, k * h + offset - h * 0.76); ctx.lineTo(0, k * h + offset + h * 0.24); ctx.fill(); }
+        });
+    }, { repeat: [1, 2] });
+    const poleMat = new THREE.MeshStandardMaterial({ map: poleMap, emissiveMap: poleMap, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.35 });
+    [-8.1, -11.15].forEach((z) => {
+        const x = -5.8;
+        root.add(mesh(cylGeo(0.085, 0.085, 0.56, 22), poleMat, { x, y: 1.95, z }, noCast));
+        [[1.65, 0.11], [2.25, 0.11]].forEach(([y, r]) => still.cyl(r, r, 0.07, P.brass, { x, y, z }, 20, noCast));
+        still.ball(0.07, P.brass, { x, y: 2.32, z }, 14, noCast);
+        still.ball(0.045, P.brass, { x, y: 1.6, z }, 12, noCast);
+        [1.65, 2.25].forEach((y) => still.box(0.16, 0.035, 0.05, P.brass, { x: x - 0.1, y, z }, 0.01, noCast));
+    });
+
+    /* Where hair is washed, under the price board; the broom, and what there is to sweep up */
+    [-1.05, 1.05].forEach((x) => { still.within({ x, z: -14.95 }, () => washChair(still)); root.add(contact(1.2, 1.9, x, -15.1)); });
+    broom(still, { x: -5.78, y: 0, z: -11.2, rz: 0.075, ry: Math.PI / 2 });
+    clippings(still, { x: -4.2, y: 0.012, z: -9.6 }, 46, tone('#2b1d16', 0.85));
 
     /* ---- The back wall: the shop's price board and the clock ---- */
     const boardDraw = (ctx, w, h) => {
@@ -526,13 +623,10 @@ export function buildInterior(scene) {
     const minuteHand = hand(0.36, 0.025, -15.84);
     [-4.3, 4.3].forEach((x) => [1.7, 2.45, 3.2].forEach((y, row) => {
         still.box(2.2, 0.06, 0.32, P.walnut, { x, y, z: -15.85 }, 0.01);
-        for (let i = 0; i < 8; i++) {
-            const h = 0.2 + ((i + row) % 3) * 0.09;
-            still.cyl(0.07, 0.085, h, [P.navy, P.cream, P.red, P.brass, P.leafDark][(i + row * 2) % 5], { x: x - 0.88 + i * 0.25, y: y + 0.03 + h / 2, z: -15.84 }, 12);
-        }
+        shelfRow(still, { x, y: y + 0.03, z: -15.82, s: 1.35 }, 1.42, 7, row * 2 + (x > 0 ? 3 : 0));
     }));
 
-    const props = buildProps(root, paperBook, slipPaper[0]);
+    const props = buildProps(root, paperBook);
     const decor = buildDecor(root, still, accentMat);
     still.build(root);
 
@@ -555,7 +649,7 @@ export function buildInterior(scene) {
         return light;
     });
 
-    const redrawScreens = () => { calendarMap.redraw(); receiptMap.redraw(); boardMap.redraw(); };
+    const redrawScreens = () => { calendarMap.redraw(); receiptMap.redraw(); boardMap.redraw(); amountMap.redraw(); };
     const redrawBubbles = () => { samSays.material.map.redraw(); walkSays.material.map.redraw(); };
 
     const applyLight = () => {
@@ -569,17 +663,18 @@ export function buildInterior(scene) {
     return {
         root,
         setShop(name) { state.name = name; redrawScreens(); },
-        setAccent(hex) { state.accent = hex; accentMat.color.set(hex); redrawScreens(); },
+        setAccent(hex) { state.accent = hex; accentMat.color.set(hex); capeMat.color.set(hex); redrawScreens(); },
         setBooking(next) {
             if (['client', 'time', 'barber', 'service', 'price', 'pomade', 'extra', 'total'].every((k) => state[k] === next[k])) return;
             Object.assign(state, next);
             redrawScreens();
         },
-        refresh() { redrawScreens(); redrawBubbles(); decor.refresh(); },
+        refresh() { redrawLabels(); redrawScreens(); redrawBubbles(); decor.refresh(); },
         setNight(n) { state.night = n; applyLight(); decor.setNight(n, state.dark); },
         /** Who and what is in the room at this point of the day. */
         setRoom({ before, chair: seat, jordan: waiting, sam: standing, walkin, dark }) {
             monitor.visible = board.visible = !before;
+            if (state.before !== before) { state.before = before; amountMap.redraw(); }
             paperBook.visible = before;
             slips.visible = before;
             client.visible = barber.visible = seat !== 'empty';
@@ -651,10 +746,10 @@ export function buildInterior(scene) {
         update(t) {
             fan.rotation.y = t * 2.4;
             const { act } = state;
-            const burst = act ? act.ring : state.ring * (Math.sin(t * 3.4) > -0.25 ? 1 : 0.1);
-            const busy = act ? act.snip : 1;
-            const look = (state.look += ((act ? act.look : 0) - state.look) * 0.25);
-            handset.position.y = 0.15 + Math.abs(Math.sin(t * 34)) * 0.035 * burst;
+            const burst = act ? act.ring ?? 0 : state.ring * (Math.sin(t * 3.4) > -0.25 ? 1 : 0.1);
+            const busy = act?.snip ?? 1;
+            const look = (state.look += ((act?.look ?? 0) - state.look) * 0.25);
+            handset.position.y = 0.2 + Math.abs(Math.sin(t * 34)) * 0.035 * burst;
             handset.rotation.z = Math.sin(t * 41) * 0.09 * burst;
             rings.forEach((ring, i) => {
                 const spread = (t * 1.1 + i / rings.length) % 1;
@@ -672,11 +767,9 @@ export function buildInterior(scene) {
             });
             idleChair.rotation.y = 1.5 + Math.sin(t * 0.55) * 0.55;
             arms[0].rotation.x = -0.4 + Math.sin(t * 1.9) * 0.09 * busy;
-            arms[1].rotation.x = -0.4 + Math.sin(t * 2.6 + 1) * 0.11 * busy;
-            arms[1].rotation.y = Math.sin(t * 0.8) * 0.22 * busy - 0.1;
-            const snip = Math.max(Math.sin(t * 9), 0) * 0.28 * busy;
-            blades[0].rotation.y = -snip;
-            blades[1].rotation.y = snip;
+            arms[1].rotation.x = -0.46 + (Math.sin(t * 2.6 + 1) * 0.1 + Math.sin(t * 60) * 0.0035) * busy; // the clippers buzz
+            arms[1].rotation.y = Math.sin(t * 0.8) * 0.12 * busy - 0.06;
+            poleMap.offset.y = -t * 0.3;
             client.rotation.y = Math.sin(t * 0.5) * 0.04 * busy;
             /* Looking over at the phone: the barber turns body and head, the client only the head. */
             barber.rotation.y = 1.15 - 0.3 * look;

@@ -1,5 +1,6 @@
 // What makes the room feel like a real barbershop: windows with daylight, wall panelling, neon, lamps and soft shade.
-import { THREE, mat, mesh, group, glow, canvasTexture, fitText, boxGeo, PALETTE as P } from './kit.js';
+import { THREE, mat, mesh, glow, canvasTexture, fitText, PALETTE as P } from './kit.js';
+import { towels } from './goods.js';
 
 /* A flat picture that only adds light or shade to what is behind it. */
 const wash = (map, w, h, at, { opacity = 1, color = '#ffffff', add = true } = {}) => mesh(
@@ -141,41 +142,63 @@ export function buildDecor(root, still, accentMat) {
         root.add(top);
     });
 
-    /* The mirrors show a soft picture of the room across from them. */
-    const mirrorMap = canvasTexture(256, 340, (ctx, w, h) => {
+    /* The mirrors show a soft picture of the room across from them: a window, the shelves, the chair from behind. */
+    const mirrorMap = canvasTexture(384, 496, (ctx, w, h) => {
+        const box = (color, x, y, bw, bh, r = 0) => { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, r); ctx.fill(); };
+        ctx.filter = 'blur(1.5px)';
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#d9c3a2');
-        g.addColorStop(0.62, '#a98a70');
-        g.addColorStop(0.63, '#5c3b2b');
-        g.addColorStop(1, '#2f2a33');
+        g.addColorStop(0, '#d8c7a8');
+        g.addColorStop(1, '#eadcc0');
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-        ctx.filter = 'blur(3px)';
-        ctx.fillStyle = '#cfe4f7';
-        ctx.beginPath();
-        ctx.roundRect(150, 70, 74, 130, [37, 37, 4, 4]);
-        ctx.fill();
-        ctx.fillStyle = '#ffdfa6';
-        [[52, 74], [116, 52]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillRect(-9, -9, w + 18, h + 18);
+        /* window */
+        box('#5b3a29', 222, 60, 122, 214, [61, 61, 4, 4]);
+        box('#bcdcf5', 231, 70, 104, 196, [52, 52, 2, 2]);
+        box('#f3dcb4', 231, 206, 104, 60);
+        box('#5b3a29', 280, 66, 6, 204);
+        box('#5b3a29', 228, 158, 110, 6);
+        /* shelves with bottles, a lamp */
+        [128, 212].forEach((y, row) => {
+            for (let i = 0; i < 7; i++) box(['#2c7fb8', '#c63d32', '#2f7a4f', '#f7f5ef', '#a9581f', '#1c2c49', '#d9a13b'][(i * 3 + row) % 7], 34 + i * 22, y - 30 - (i % 3) * 7, 14, 30 + (i % 3) * 7, 3);
+            box('#5b3a29', 24, y, 168, 8);
+        });
+        ctx.fillStyle = '#fff0c4';
+        ctx.beginPath(); ctx.arc(128, 44, 15, 0, Math.PI * 2); ctx.fill();
+        /* panelling and floor */
+        box('#6b4632', -9, 316, w + 18, 104);
+        box('#c69a45', -9, 310, w + 18, 7);
+        [20, 146, 272].forEach((x) => { ctx.strokeStyle = '#a87350'; ctx.lineWidth = 4; ctx.strokeRect(x, 336, 94, 60); });
+        /* The floor tiles run away to one point, like the real ones. */
+        const rows = [420, 437, 461, 497];
+        const tile = (y) => (y - 330) * 0.52;
+        for (let row = 0; row < 3; row++) for (let i = -9; i < 9; i++) {
+            ctx.fillStyle = (i + row) % 2 ? '#2b3a59' : '#e9dcc2';
+            ctx.beginPath();
+            [[i, row], [i + 1, row], [i + 1, row + 1], [i, row + 1]].forEach(([c, r], n) => ctx[n ? 'lineTo' : 'moveTo'](w / 2 + c * tile(rows[r]), rows[r]));
+            ctx.fill();
+        }
+        /* the chair from behind */
+        box('#c9d1d8', 122, 286, 140, 260, 26);
+        box('#8a2f28', 134, 298, 116, 260, 22);
+        box('#8a2f28', 156, 236, 72, 46, 18);
+        box('#c9d1d8', 172, 276, 6, 18); box('#c9d1d8', 206, 276, 6, 18);
         ctx.filter = 'none';
-        ctx.fillStyle = 'rgba(255,255,255,0.17)';
-        [[30, 38], [86, 12]].forEach(([x, width]) => {
+        /* light on the glass */
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        [[30, 52], [112, 18]].forEach(([x, width]) => {
             ctx.beginPath();
             ctx.moveTo(x, h);
             ctx.lineTo(x + width, h);
-            ctx.lineTo(x + width + 120, 0);
-            ctx.lineTo(x + 120, 0);
+            ctx.lineTo(x + width + 170, 0);
+            ctx.lineTo(x + 170, 0);
             ctx.fill();
         });
     });
     const mirrorMat = new THREE.MeshBasicMaterial({ map: mirrorMap, toneMapped: false });
     [-6.6, -9.6, -12.7].forEach((z) => root.add(mesh(new THREE.PlaneGeometry(1.55, 2), mirrorMat, { x: -5.875, y: 2.5, z, ry: Math.PI / 2 }, { cast: false, receive: false })));
 
-    /* Folded towels and a clipper on each station. */
-    [-6.6, -9.6, -12.7].forEach((z) => {
-        [0, 1, 2].forEach((i) => still.box(0.3, 0.06, 0.24, i === 1 ? accentMat : P.white, { x: -5.66, y: 1.42 + i * 0.062, z: z + 0.8 }, 0.028, noCast));
-        still.box(0.2, 0.06, 0.08, P.black, { x: -5.62, y: 1.41, z: z - 0.82, ry: 0.5 }, 0.025, noCast);
-    });
+    /* Folded towels at the end of each station. */
+    [-6.6, -9.6, -12.7].forEach((z) => towels(still, { x: -5.68, y: 1.38, z: z + 0.82, ry: Math.PI / 2 }, accentMat));
 
     return {
         setNight(night, dark) {

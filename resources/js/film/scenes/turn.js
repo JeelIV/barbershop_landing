@@ -28,7 +28,7 @@ export default {
 
     act: (t) => ({ thread: t < OUT ? { grow: ramp(t, 0.1, 1.3), straight: ramp(t, say.from[0] + 0.5, OUT - 0.3) } : undefined }),
 
-    words(w, info, { say: spoken, end }) {
+    words(w, info, { say: spoken, end, problems }) {
         const way = w.group('film-bottom');
         w.spoken('There is a simpler way to run your shop.', spoken.from[0], spoken.to[0], 'film-ask', way);
         w.hide(way, OUT - 0.1);
@@ -38,10 +38,12 @@ export default {
         w.headline(name.trim(), spoken.from[1], meet, 'wide');
         w.spoken(rest.join(':').trim(), spoken.from[1] + 1.1, spoken.to[1], 'film-sub', meet);
         w.spoken(info.body, spoken.from[2], spoken.to[2], 'film-how', meet);
+        /* The two problems of this video, to tick like the four before them. */
+        if (problems.length) w.checks('Do these happen in your shop too?', problems, spoken.from[2] + 0.6, meet, { asked: true });
         const mine = w.el('film-mine', '', meet, 'div');
         w.el('film-mine-text', '', mine, 'span').dataset.tally = 'all';
         w.el('film-mine-go', 'Get a demo for these →', mine, 'a').href = '#demo';
-        w.rise(mine, spoken.from[2] + 1.2, { y: 14 }, 0.4);
+        w.rise(mine, spoken.from[2] + 1.4, { y: 14 }, 0.4);
         if (end) w.rise(end, spoken.from[2] + 0.2, { y: 40 }, 0.6);
     },
 

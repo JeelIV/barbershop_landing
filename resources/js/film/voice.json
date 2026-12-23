@@ -1,441 +1,306 @@
 {
   "ring": {
-    "length": 7.708,
+    "length": 5.04,
     "phrases": [
       {
-        "text": "The phone rings while you’re cutting.",
-        "from": 0,
-        "to": 1.869
-      },
-      {
-        "text": "You can’t answer, so the caller hangs up.",
-        "from": 2.319,
-        "to": 4.902
-      },
-      {
-        "text": "That’s a $35 cut, gone.",
-        "from": 5.452,
-        "to": 7.708
-      }
-    ]
-  },
-  "book": {
-    "length": 8.045,
-    "phrases": [
-      {
-        "text": "Two people get the same time.",
-        "from": 0,
-        "to": 1.881
-      },
-      {
-        "text": "It’s a paper book, so nobody notices.",
-        "from": 2.381,
-        "to": 5.111
-      },
-      {
-        "text": "One has to wait, and may not come back.",
-        "from": 5.661,
-        "to": 8.045
-      }
-    ]
-  },
-  "walkin": {
-    "length": 7.773,
-    "phrases": [
-      {
-        "text": "A walk-in asks, “Any time today?”",
-        "from": 0,
-        "to": 2.473
-      },
-      {
-        "text": "You don’t know your free times, so you guess.",
-        "from": 2.923,
-        "to": 5.218
-      },
-      {
-        "text": "They leave, or they wait too long.",
-        "from": 5.768,
-        "to": 7.773
-      }
-    ]
-  },
-  "closed": {
-    "length": 7.589,
-    "phrases": [
-      {
-        "text": "At night, your shop can’t take bookings.",
-        "from": 0,
-        "to": 2.337
-      },
-      {
-        "text": "Someone wants a cut, but nobody answers.",
-        "from": 2.837,
-        "to": 5.507
-      },
-      {
-        "text": "They book with another shop.",
-        "from": 6.057,
-        "to": 7.589
-      }
-    ]
-  },
-  "recap": {
-    "length": 4.291,
-    "phrases": [
-      {
-        "text": "Four people wanted your chair today.",
-        "from": 0,
-        "to": 2.201
-      },
-      {
-        "text": "How many did you keep?",
-        "from": 2.901,
-        "to": 4.291
-      }
-    ]
-  },
-  "slips": {
-    "length": 8.34,
-    "phrases": [
-      {
-        "text": "At closing, you add up the day by hand.",
-        "from": 0,
-        "to": 2.453
-      },
-      {
-        "text": "Cash, paper slips and a calculator.",
-        "from": 2.903,
-        "to": 5.254
-      },
-      {
-        "text": "Lose one slip, and the total is wrong.",
-        "from": 5.804,
-        "to": 8.34
-      }
-    ]
-  },
-  "payday": {
-    "length": 8.625,
-    "phrases": [
-      {
-        "text": "On payday, your numbers don’t match.",
-        "from": 0,
-        "to": 2.384
-      },
-      {
-        "text": "You counted 7 cuts. Your barber says 9.",
-        "from": 2.834,
-        "to": 6.086
-      },
-      {
-        "text": "Now you’re arguing about money.",
-        "from": 6.636,
-        "to": 8.625
-      }
-    ]
-  },
-  "turn": {
-    "length": 12.233,
-    "phrases": [
-      {
-        "text": "There is a simpler way to run your shop.",
-        "from": 0,
-        "to": 2.294
-      },
-      {
-        "text": "Meet ChairThread: one system for the whole shop.",
-        "from": 4.094,
-        "to": 7.258
-      },
-      {
-        "text": "A client books. Your desk sees it. Your barber gets it. You see the money.",
-        "from": 7.958,
-        "to": 12.233
-      }
-    ]
-  },
-  "jordan": {
-    "length": 13.064,
-    "phrases": [
-      {
-        "text": "It’s 9 PM, and your shop is closed.",
-        "from": 0,
-        "to": 2.804
-      },
-      {
-        "text": "Across town, Jordan needs a haircut.",
-        "from": 3.904,
-        "to": 6.193
-      },
-      {
-        "text": "This time, nobody has to call you.",
-        "from": 10.793,
-        "to": 13.064
-      }
-    ]
-  },
-  "site": {
-    "length": 10.728,
-    "phrases": [
-      {
-        "text": "Jordan opens your website.",
-        "from": 0,
-        "to": 1.915
-      },
-      {
-        "text": "Your shop’s name, your services, your prices.",
-        "from": 2.914,
-        "to": 5.935
-      },
-      {
-        "text": "This fixes: After hours.",
-        "from": 6.835,
-        "to": 8.615
-      },
-      {
-        "text": "It takes bookings day and night.",
-        "from": 8.965,
-        "to": 10.728
-      }
-    ]
-  },
-  "time": {
-    "length": 10.606,
-    "phrases": [
-      {
-        "text": "Jordan picks a service, a barber and a time.",
-        "from": 0,
-        "to": 2.956
-      },
-      {
-        "text": "Only free times show.",
-        "from": 3.856,
-        "to": 5.397
-      },
-      {
-        "text": "This fixes: Double booking.",
-        "from": 6.397,
-        "to": 8.134
-      },
-      {
-        "text": "Two people can’t pick the same time.",
-        "from": 8.484,
-        "to": 10.606
-      }
-    ]
-  },
-  "booked": {
-    "length": 11.352,
-    "phrases": [
-      {
-        "text": "A name and a phone number, and it’s sent.",
-        "from": 0,
-        "to": 2.52
-      },
-      {
-        "text": "No account, and no app to download.",
-        "from": 3.72,
-        "to": 5.99
-      },
-      {
-        "text": "This fixes: Missed calls.",
-        "from": 7.59,
-        "to": 9.289
-      },
-      {
-        "text": "And your phone never rang.",
-        "from": 9.739,
-        "to": 11.352
-      }
-    ]
-  },
-  "calendar": {
-    "length": 11.344,
-    "phrases": [
-      {
-        "text": "It lands on your calendar.",
-        "from": 0,
-        "to": 1.616
-      },
-      {
-        "text": "One column for each barber, so open gaps are easy to see.",
-        "from": 2.416,
-        "to": 6.572
-      },
-      {
-        "text": "This fixes: Walk-ins.",
-        "from": 7.572,
-        "to": 9.15
-      },
-      {
-        "text": "A walk-in? Tap a free time.",
-        "from": 9.5,
-        "to": 11.344
-      }
-    ]
-  },
-  "confirm": {
-    "length": 4.683,
-    "phrases": [
-      {
-        "text": "Confirm it with one tap.",
-        "from": 0,
-        "to": 1.592
-      },
-      {
-        "text": "Or move it to another time or barber.",
-        "from": 2.392,
-        "to": 4.683
-      }
-    ]
-  },
-  "unlock": {
-    "length": 5.156,
-    "phrases": [
-      {
-        "text": "Your barber has it on their phone.",
+        "text": "You’re cutting, so you miss the call.",
         "from": 0,
         "to": 2.015
       },
       {
-        "text": "The staff app can be locked with a fingerprint.",
-        "from": 2.615,
-        "to": 5.156
+        "text": "That’s a $35 cut, gone.",
+        "from": 2.665,
+        "to": 5.04
+      }
+    ]
+  },
+  "book": {
+    "length": 4.725,
+    "phrases": [
+      {
+        "text": "Your book has two people at the same time.",
+        "from": 0,
+        "to": 2.545
+      },
+      {
+        "text": "One may not come back.",
+        "from": 3.195,
+        "to": 4.725
+      }
+    ]
+  },
+  "walkin": {
+    "length": 5.198,
+    "phrases": [
+      {
+        "text": "A walk-in asks for a time. You can only guess.",
+        "from": 0,
+        "to": 3.287
+      },
+      {
+        "text": "So they walk out.",
+        "from": 3.937,
+        "to": 5.198
+      }
+    ]
+  },
+  "closed": {
+    "length": 4.503,
+    "phrases": [
+      {
+        "text": "At night, nobody answers your phone.",
+        "from": 0,
+        "to": 2.269
+      },
+      {
+        "text": "So they book somewhere else.",
+        "from": 2.919,
+        "to": 4.503
+      }
+    ]
+  },
+  "recap": {
+    "length": 4.88,
+    "phrases": [
+      {
+        "text": "Four people wanted your chair today.",
+        "from": 0,
+        "to": 2.238
+      },
+      {
+        "text": "Which of these happen in your shop?",
+        "from": 2.938,
+        "to": 4.88
+      }
+    ]
+  },
+  "slips": {
+    "length": 5.374,
+    "phrases": [
+      {
+        "text": "At closing, you add up slips by hand.",
+        "from": 0,
+        "to": 2.567
+      },
+      {
+        "text": "Lose one, and the total is wrong.",
+        "from": 3.217,
+        "to": 5.374
+      }
+    ]
+  },
+  "payday": {
+    "length": 6.582,
+    "phrases": [
+      {
+        "text": "On payday, you say 7 cuts. Your barber says 9.",
+        "from": 0,
+        "to": 3.893
+      },
+      {
+        "text": "Now you’re arguing about money.",
+        "from": 4.543,
+        "to": 6.582
+      }
+    ]
+  },
+  "turn": {
+    "length": 12.901,
+    "phrases": [
+      {
+        "text": "There is a simpler way to run your shop.",
+        "from": 0,
+        "to": 2.364
+      },
+      {
+        "text": "Meet ChairThread: one system for the whole shop.",
+        "from": 4.164,
+        "to": 7.565
+      },
+      {
+        "text": "A client books. Your desk sees it. Your barber gets it. You see the money.",
+        "from": 8.365,
+        "to": 12.901
+      }
+    ]
+  },
+  "jordan": {
+    "length": 5.67,
+    "phrases": [
+      {
+        "text": "It’s 9 PM, and your shop is closed.",
+        "from": 0,
+        "to": 2.905
+      },
+      {
+        "text": "Jordan still books a haircut.",
+        "from": 3.805,
+        "to": 5.67
+      }
+    ]
+  },
+  "site": {
+    "length": 1.99,
+    "phrases": [
+      {
+        "text": "Jordan opens your website.",
+        "from": 0,
+        "to": 1.99
+      }
+    ]
+  },
+  "time": {
+    "length": 5.197,
+    "phrases": [
+      {
+        "text": "Jordan picks a service, a barber and a time.",
+        "from": 0,
+        "to": 3.131
+      },
+      {
+        "text": "Only free times show.",
+        "from": 3.631,
+        "to": 5.197
+      }
+    ]
+  },
+  "booked": {
+    "length": 5.123,
+    "phrases": [
+      {
+        "text": "A name and a phone number, and it’s sent.",
+        "from": 0,
+        "to": 2.53
+      },
+      {
+        "text": "And your phone never rang.",
+        "from": 3.43,
+        "to": 5.123
+      }
+    ]
+  },
+  "calendar": {
+    "length": 1.647,
+    "phrases": [
+      {
+        "text": "It lands on your calendar.",
+        "from": 0,
+        "to": 1.647
+      }
+    ]
+  },
+  "confirm": {
+    "length": 1.629,
+    "phrases": [
+      {
+        "text": "Confirm it with one tap.",
+        "from": 0,
+        "to": 1.629
+      }
+    ]
+  },
+  "unlock": {
+    "length": 3.906,
+    "phrases": [
+      {
+        "text": "Your barber has it on their phone.",
+        "from": 0,
+        "to": 2.071
+      },
+      {
+        "text": "It shows who is next.",
+        "from": 2.421,
+        "to": 3.906
       }
     ]
   },
   "next": {
-    "length": 5.463,
+    "length": 5.662,
     "phrases": [
       {
         "text": "Each barber sees who is next.",
         "from": 0,
-        "to": 1.892
+        "to": 1.946
       },
       {
         "text": "No shouting across the shop, no paper book.",
-        "from": 2.492,
-        "to": 5.463
+        "from": 2.546,
+        "to": 5.662
       }
     ]
   },
   "done": {
-    "length": 6.464,
+    "length": 1.694,
     "phrases": [
       {
         "text": "Cut finished? One tap.",
         "from": 0,
-        "to": 1.672
-      },
-      {
-        "text": "Checkout opens with the client and service already filled in.",
-        "from": 2.472,
-        "to": 6.464
+        "to": 1.694
       }
     ]
   },
   "total": {
-    "length": 9.947,
+    "length": 1.761,
     "phrases": [
       {
         "text": "The bill adds itself up.",
         "from": 0,
-        "to": 1.726
-      },
-      {
-        "text": "Service, products, tip and sales tax.",
-        "from": 2.326,
-        "to": 4.869
-      },
-      {
-        "text": "This fixes: Closing time.",
-        "from": 5.869,
-        "to": 7.685
-      },
-      {
-        "text": "No more adding up by hand.",
-        "from": 8.035,
-        "to": 9.947
+        "to": 1.761
       }
     ]
   },
   "invoice": {
-    "length": 6.635,
+    "length": 2.084,
     "phrases": [
       {
         "text": "Invoice made, money recorded.",
         "from": 0,
-        "to": 2.029
-      },
-      {
-        "text": "Note how they paid, then email it or save a PDF.",
-        "from": 2.729,
-        "to": 6.635
+        "to": 2.084
       }
     ]
   },
   "money": {
-    "length": 11.555,
+    "length": 4.582,
     "phrases": [
       {
         "text": "See today’s money, and who earned it.",
         "from": 0,
-        "to": 2.1
+        "to": 2.208
       },
       {
-        "text": "On your computer or your phone: revenue, tips and each barber’s share.",
-        "from": 2.8,
-        "to": 7.291
-      },
-      {
-        "text": "This fixes: Payday.",
-        "from": 8.191,
-        "to": 9.566
-      },
-      {
-        "text": "Every cut is on record.",
-        "from": 9.916,
-        "to": 11.555
+        "text": "On your computer or your phone.",
+        "from": 2.558,
+        "to": 4.582
       }
     ]
   },
   "perms": {
-    "length": 5.764,
+    "length": 2.179,
     "phrases": [
       {
         "text": "Your barbers see only what you allow.",
         "from": 0,
-        "to": 2.144
-      },
-      {
-        "text": "Switch a screen off and it leaves their app at once.",
-        "from": 2.844,
-        "to": 5.764
+        "to": 2.179
       }
     ]
   },
   "rules": {
-    "length": 6.367,
+    "length": 1.648,
     "phrases": [
       {
         "text": "Change your shop yourself.",
         "from": 0,
-        "to": 1.561
-      },
-      {
-        "text": "Services, prices, hours, holidays, photos and reviews.",
-        "from": 2.161,
-        "to": 6.367
+        "to": 1.648
       }
     ]
   },
   "close": {
-    "length": 3.696,
+    "length": 3.499,
     "phrases": [
       {
         "text": "One booking. One day. Nothing missed.",
         "from": 0,
-        "to": 3.696
+        "to": 3.499
       }
     ]
   }

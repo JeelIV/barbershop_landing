@@ -149,6 +149,8 @@ Higgsfield account ma 0 credits che, etle ena par adhar nathi rakhyo.
 ## 8. Scroll ane controls
 
 > **2026-12-23 no sudharo (website jevu lagvu joie):** niche na juna niyam ni jagya e: video ni andar 1 scroll = **agal ni problem** (chhella pachhi agla scene par). Upar scroll = pachhli problem, **puri dekhay, farithi vage nahi**. Upar (phone ma niche) naam vala tabs, Pause/Replay ane Sound. Dar problem niche "tamari shop ma aavu thay chhe?" Yes/No (jawab demo form ma lakhai jay) ane "See the fix" (fix vali screen par lai jay, "Back" sathe).
+>
+> **2026-12-23 no navo niyam (ochhu scroll):** upar no "1 scroll = agli problem" niyam have nathi. **1 scroll = aakhi agli video**; video na bhag jate agal vadhe, tab thi game te bhag par javay. Yes/No ane "See the fix" dar problem par nathi: video na ant ma checklist chhe. Videos ni kul lambai ~2 min 45s (dar problem 2 vakya ma).
 
 - 1 scroll, swipe ke arrow = agla scene. Video chaltu hoy to pan **turant** aagal jay.
 - Upar scroll = pachhla scene, sharu thi.

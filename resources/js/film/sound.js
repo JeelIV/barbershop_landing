@@ -21,6 +21,8 @@ export function createSound() {
 
     const sound = {
         on: false,
+        /* Told when somebody switches the sound, so that every button for it can say the same. */
+        onChange: () => {},
 
         /* Call inside a click or a key press: a browser only allows sound then. */
         enable() {
@@ -31,10 +33,12 @@ export function createSound() {
             }
             ctx.resume();
             sound.on = true;
+            sound.onChange();
         },
         disable() {
             sound.on = false;
             sound.stop();
+            sound.onChange();
         },
 
         /* Files are fetched only once somebody wants to hear them. */

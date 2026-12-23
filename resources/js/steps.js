@@ -6,7 +6,7 @@ const GLIDE = 700;   // ms from one point to the next
 const PAUSE = 180;   // ms of quiet after which a wheel movement counts as a new gesture
 const COOLDOWN = 420; // ms before the next wheel gesture may move again
 
-export function createSteps({ count, rest, end, position, move, aim, inner }) {
+export function createSteps({ count, rest, end, position, move, aim }) {
     let frame = 0;
     let goal = null;     // the stop being glided to; `count()` is the page under the journey
     let steppedAt = -1e9;
@@ -40,8 +40,6 @@ export function createSteps({ count, rest, end, position, move, aim, inner }) {
 
     function step(dir) {
         steppedAt = performance.now();
-        /* A point that has parts of its own takes the gesture first. */
-        if (goal === null && inner?.(dir)) return;
         let to;
         if (goal !== null) to = goal + dir;
         else if (leaving()) to = dir > 0 ? count() : count() - 1;

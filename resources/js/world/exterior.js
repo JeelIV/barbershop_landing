@@ -1,6 +1,10 @@
 // The street side: our shop front, the neighbours, and everything that keeps the pavement alive.
-import { THREE, Builder, PALETTE as P, mat, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, softDot, bubble, detail } from './kit.js';
+import { THREE, Builder, PALETTE as P, mat, painted, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, squash, softDot, bubble, detail } from './kit.js';
 import { person, standingLegs } from './people.js';
+import { buildCar, tintGlass } from './vehicles.js';
+import { litLabelMat } from './labels.js';
+import { handPhone } from './goods.js';
+import { shopFront, shrub, blossom, tree, hydrant, mailbox, meter, displayMat, redrawStreet } from './street.js';
 
 export function buildExterior(scene) {
     const root = group({});
@@ -18,8 +22,12 @@ export function buildExterior(scene) {
     still.slab(-60, 60, -0.35, -0.08, 4.4, 10.2, P.asphalt, 0, { cast: false });
     still.slab(-60, 60, -0.25, 0.04, 10.2, 10.4, P.stone, 0, { cast: false });
     still.slab(-60, 60, -0.3, -0.01, 10.4, 40, pale[2], 0, { cast: false });
-    for (let x = -58; x < 60; x += 2.6) still.box(1.2, 0.02, 0.12, P.cream, { x, y: -0.07, z: 7.3 }, 0, { cast: false });
+    for (let x = -58; x < 60; x += 2.6) if (Math.abs(x - 9.9) > 1.6) still.box(1.2, 0.02, 0.12, P.cream, { x, y: -0.07, z: 7.3 }, 0, { cast: false });
     for (let x = -12; x <= 12; x += 1.5) still.box(0.025, 0.01, 4, P.stone, { x, y: 0.005, z: 2.15 }, 0, { cast: false });
+    /* The pavement on our side of the camera, and a crossing */
+    for (let x = -24; x <= 24; x += 1.5) still.box(0.025, 0.01, 6, P.stone, { x, y: -0.005, z: 13.4 }, 0, { cast: false });
+    [12, 14, 16.4].forEach((z) => still.box(48, 0.01, 0.025, P.stone, { y: -0.005, z }, 0, { cast: false }));
+    for (let z = 4.85; z < 10; z += 0.72) still.box(2.2, 0.02, 0.4, P.cream, { x: 9.9, y: -0.07, z }, 0, { cast: false });
 
     /* Our front: walls around the window, the door and the side window */
     const wall = (x0, x1, y0, y1) => still.slab(x0, x1, y0, y1, -0.15, 0.15, P.navy, 0, { cast: false });
@@ -188,25 +196,34 @@ export function buildExterior(scene) {
     root.add(door);
 
     /* Pavement furniture */
+    const bloom = [mat('#e0573f'), mat('#f2b134'), mat('#f4ead8')].map(painted);
     const planter = (x, z) => {
-        still.cyl(0.22, 0.16, 0.42, P.pot, { x, y: 0.21, z });
-        [[0, 0.62, 0, 0.27], [0.12, 0.8, 0.04, 0.17], [-0.12, 0.76, -0.05, 0.18]].forEach(([dx, y, dz, r]) => still.ball(r, P.leaf, { x: x + dx, y, z: z + dz }, 10));
+        still.cyl(0.24, 0.17, 0.4, P.pot, { x, y: 0.2, z }, 22);
+        still.cyl(0.265, 0.265, 0.07, P.pot, { x, y: 0.4, z }, 22);
+        shrub(still, { x, y: 0.7, z }, 0.33, { flower: bloom[2] });
         root.add(contact(0.9, 0.9, x, z, 0.015));
     };
     planter(-0.02, 0.45);
     planter(5.65, 0.5);
-    for (const z of [0.62, 0.92]) still.box(1.9, 0.07, 0.24, P.oak, { x: -3.4, y: 0.5, z }, 0.02);
-    still.box(1.9, 0.3, 0.06, P.oak, { x: -3.4, y: 0.82, z: 0.46, rx: -0.15 }, 0.02);
-    [-4.2, -2.6].forEach((x) => still.box(0.08, 0.5, 0.5, P.black, { x, y: 0.25, z: 0.74 }, 0.02));
+    /* A park bench: slats on two iron sides with armrests */
+    [0.56, 0.7, 0.84, 0.98].forEach((z) => still.box(1.9, 0.045, 0.115, P.oak, { x: -3.4, y: 0.5, z }, 0.015));
+    [0.68, 0.82, 0.96].forEach((y, i) => still.box(1.9, 0.11, 0.04, P.oak, { x: -3.4, y, z: 0.47 - i * 0.035, rx: -0.22 }, 0.015));
+    [-4.22, -2.58].forEach((x) => {
+        still.box(0.05, 0.5, 0.05, P.black, { x, y: 0.24, z: 1.0, rx: 0.08 }, 0.012);
+        still.box(0.05, 1.06, 0.05, P.black, { x, y: 0.52, z: 0.44, rx: -0.14 }, 0.012);
+        still.box(0.05, 0.045, 0.58, P.black, { x, y: 0.46, z: 0.76 }, 0.012);
+        still.box(0.07, 0.045, 0.56, P.black, { x, y: 0.73, z: 0.76 }, 0.018);
+        still.box(0.045, 0.26, 0.045, P.black, { x, y: 0.6, z: 1.0 }, 0.012);
+    });
     root.add(contact(2.4, 0.9, -3.4, 0.76, 0.015));
 
     /* Flowers under the side window */
     still.box(2.1, 0.22, 0.26, P.walnut, { x: 4.15, y: 0.72, z: 0.34 }, 0.04);
-    const bloom = [mat('#e0573f'), mat('#f2b134'), mat('#f4ead8')];
-    for (let i = 0; i < 26; i++) {
-        const x = 3.2 + (i % 13) * 0.158;
-        still.ball(0.075, i % 2 ? P.leaf : P.leafDark, { x, y: 0.86 + (i % 3) * 0.025, z: 0.3 + (i % 2) * 0.1 }, 8);
-        still.ball(0.038, bloom[i % 3], { x: x + 0.04, y: 0.93 + (i % 4) * 0.022, z: 0.34 + (i % 2) * 0.09 }, 8);
+    for (let i = 0; i < 15; i++) {
+        const x = 3.22 + i * 0.133;
+        for (let n = 0; n < 5; n++) still.add(squash(0.085, 0.42, 1, 0.16, 5), (i + n) % 3 ? P.leaf : P.leafDark, { x: x + (n - 2) * 0.028, y: 0.88 + (n % 2) * 0.035, z: 0.3 + (n % 3) * 0.055, rx: 0.5 - n * 0.24, ry: n * 1.3 + i, rz: (n - 2) * 0.32 });
+        blossom(still, { x, y: 0.985 + (i % 3) * 0.035, z: 0.41 + (i % 2) * 0.03, rx: -0.3, ry: ((i % 5) - 2) * 0.16 }, 0.066, bloom[i % 3]);
+        if (i % 2) blossom(still, { x: x + 0.05, y: 0.905, z: 0.475, rx: -0.12, ry: ((i % 3) - 1) * 0.3 }, 0.054, bloom[(i + 1) % 3]);
     }
 
     /* A string of small bulbs under the roof line: faint by day, warm after dark */
@@ -241,7 +258,10 @@ export function buildExterior(scene) {
     const lampMat = mat('#fff1c9', { emissive: '#ffcf73', emissiveIntensity: 0.1 });
     const lampHalos = [-7.4, 7.4].map((x) => {
         still.cyl(0.07, 0.11, 3.6, P.black, { x, y: 1.8, z: 3.7 });
-        still.cyl(0.26, 0.14, 0.14, P.black, { x, y: 4.02, z: 3.7 });
+        still.cyl(0.05, 0.26, 0.16, P.black, { x, y: 4.03, z: 3.7 });
+        still.ball(0.05, P.black, { x, y: 4.14, z: 3.7 }, 10);
+        still.cyl(0.13, 0.17, 0.4, P.black, { x, y: 0.2, z: 3.7 }, 16);
+        still.cyl(0.13, 0.09, 0.06, P.black, { x, y: 3.63, z: 3.7 }, 16);
         root.add(mesh(cylGeo(0.14, 0.11, 0.3), lampMat, { x, y: 3.8, z: 3.7 }, { cast: false }));
         root.add(contact(0.9, 0.9, x, 3.7, 0.015));
         const halo = glow('#ffcf80', 2.4, { x, y: 3.8, z: 3.75 }, 0);
@@ -250,23 +270,16 @@ export function buildExterior(scene) {
     });
 
     /* A tree that drops the odd leaf */
-    still.cyl(0.14, 0.22, 2.4, P.walnut, { x: -8.9, y: 1.2, z: 2.1 });
-    const crown = new THREE.IcosahedronGeometry(1, 1);
-    [[-8.9, 3.3, 2.1, 1.15], [-9.6, 2.9, 2.0, 0.75], [-8.2, 2.8, 2.3, 0.8], [-8.8, 4.1, 1.9, 0.75]]
-        .forEach(([x, y, z, s], i) => {
-            const clump = mesh(crown, i % 2 ? P.leafDark : P.leaf, { x, y, z });
-            clump.scale.setScalar(s);
-            root.add(clump);
-        });
+    tree(still, -8.9, 2.1, 0.95);
     root.add(contact(3, 2.2, -8.9, 2.2, 0.015));
-    still.cyl(0.12, 0.19, 2.2, P.walnut, { x: 9.4, y: 1.1, z: 2.0 });
-    [[9.4, 3.05, 2.0, 1.0], [10.0, 2.7, 2.1, 0.7], [8.85, 2.65, 2.2, 0.66], [9.45, 3.75, 1.9, 0.66]]
-        .forEach(([x, y, z, s], i) => {
-            const clump = mesh(crown, i % 2 ? P.leaf : P.leafDark, { x, y, z });
-            clump.scale.setScalar(s);
-            root.add(clump);
-        });
+    tree(still, 9.4, 2.0, 0.86, 1.9);
     root.add(contact(2.6, 2, 9.4, 2.1, 0.015));
+    /* Along the kerb */
+    hydrant(still, { x: -6.35, z: 3.72, ry: 0.25 });
+    root.add(contact(0.7, 0.7, -6.35, 3.72, 0.015));
+    mailbox(still, { x: 6.55, z: 3.5, ry: 0.12 });
+    root.add(contact(1, 0.9, 6.55, 3.5, 0.015));
+    [-10.9, -13.6, 11.7, 14.4].forEach((x) => meter(still, { x, z: 3.85 }));
     const leafCount = 26;
     const leafGeo = new THREE.BufferGeometry();
     const leafPos = new Float32Array(leafCount * 3);
@@ -278,71 +291,67 @@ export function buildExterior(scene) {
 
     /* Neighbours: ordinary shops on both sides. */
     const litMat = mat('#8fa9bd', { emissive: '#ffd590', emissiveIntensity: 0, roughness: 0.2, metalness: 0.3 });
-    const block = (x0, x1, height, wallColor, trimColor) => {
+    const row = (list, into) => {
         const b = new Builder();
-        const wallMat = detail(mat(wallColor), 'brick');
-        const trimMat = mat(trimColor, { roughness: 0.6 });
-        const centre = (x0 + x1) / 2;
-        b.slab(x0 + 0.04, x1 - 0.04, 0, height, -4.5, 0, wallMat, 0, { cast: false });
-        b.slab(x0 - 0.02, x1 + 0.02, height, height + 0.2, -4.55, 0.2, trimMat, 0.03, { cast: false });
-        const width = x1 - x0;
-        b.slab(x0 + 0.5, x0 + width * 0.62, 0.55, 2.65, 0, 0.05, litMat, 0, { cast: false });
-        b.slab(x1 - width * 0.3, x1 - 0.45, 0, 2.65, 0, 0.06, P.walnut, 0, { cast: false });
-        b.box(width - 0.7, 0.14, 0.75, trimMat, { x: centre, y: 2.95, z: 0.3, rx: 0.3 }, 0.03);
-        b.box(width - 1.4, 0.55, 0.08, trimMat, { x: centre, y: 3.6, z: 0.03 }, 0.04);
-        for (let x = x0 + 0.9; x < x1 - 1; x += 1.6) b.slab(x, x + 0.85, 4.25, Math.min(height - 0.45, 5.3), 0, 0.05, litMat, 0, { cast: false });
-        b.build(root);
+        list.forEach((shop) => shopFront(b, ...shop, litMat));
+        b.build(into);
     };
-    block(-11.6, -6.3, 4.9, '#c98a6b', '#7d4a37');
-    block(-17.2, -11.6, 6.1, '#8fa6a0', '#4e6861');
-    block(-22.4, -17.2, 4.6, '#d9c38f', '#8d7a4d');
-    block(-27.6, -22.4, 5.8, '#a8919f', '#62505c');
-    block(6.3, 11.4, 6.0, '#9fb0c4', '#54688a');
-    block(11.4, 16.8, 4.7, '#d6a27f', '#8a5b3c');
-    block(16.8, 22.2, 5.7, '#b6bd93', '#69714a');
-    block(22.2, 27.4, 4.9, '#c8b7a3', '#776551');
+    row([
+        [-11.6, -6.3, 4.9, '#c98a6b', '#7d4a37', 'CAFE'], [-17.2, -11.6, 6.1, '#8fa6a0', '#3f6b5f', 'BOOKS'],
+        [-22.4, -17.2, 4.6, '#d9c38f', '#8d5f2f', 'BAKERY'], [-27.6, -22.4, 5.8, '#a8919f', '#62506e', 'MUSIC'],
+        [6.3, 11.4, 6.0, '#9fb0c4', '#41608f', 'FLOWERS'], [11.4, 16.8, 4.7, '#d6a27f', '#a3442c', 'PIZZA'],
+        [16.8, 22.2, 5.7, '#b6bd93', '#5f7040', 'TOYS'], [22.2, 27.4, 4.9, '#c8b7a3', '#4a7b94', 'LAUNDRY'],
+    ], root);
+    /* The other side of the road, for somebody looking out from inside the shop. From the pavement it is behind the camera. */
+    const across = group({ x: 1, z: 13.6, ry: Math.PI });
+    across.visible = false;
+    row([
+        [-14.4, -8.8, 5.8, '#c8b7a3', '#62506e', 'MUSIC'], [-8.8, -3.4, 4.8, '#d6a27f', '#3f6b5f', 'BOOKS'], [-3.4, 2.2, 6.0, '#9fb0c4', '#a3442c', 'PIZZA'],
+        [2.2, 7.6, 4.9, '#d9c38f', '#7d4a37', 'CAFE'], [7.6, 13.2, 5.9, '#b6bd93', '#41608f', 'FLOWERS'],
+    ], across);
+    root.add(across);
 
     still.build(root);
 
     /* Traffic and passers-by. Their shadows are soft patches, so the shadow map never needs redrawing. */
     const headMat = mat('#fff7dc', { emissive: '#ffe6a6', emissiveIntensity: 0.15 });
-    const car = (color, lane, direction, speed, start) => {
-        const paint = mat(color, { roughness: 0.3, metalness: 0.2 });
-        const g = group({ x: start, z: lane, ry: direction > 0 ? 0 : Math.PI });
-        g.add(
-            mesh(boxGeo(2.2, 0.55, 1.05, 0.22), paint, { y: 0.46 }, { cast: false }),
-            mesh(boxGeo(1.2, 0.48, 0.98, 0.22), paint, { x: -0.15, y: 0.9 }, { cast: false }),
-            mesh(boxGeo(1.02, 0.3, 1.0, 0.1), P.black, { x: -0.15, y: 0.94 }, { cast: false }),
-            contact(3, 1.7, 0, 0, -0.06),
-        );
-        [-0.7, 0.7].forEach((x) => [-0.52, 0.52].forEach((z) => g.add(mesh(cylGeo(0.23, 0.23, 0.16, 16), P.black, { x, y: 0.2, z, rx: Math.PI / 2 }, { cast: false }))));
-        [-0.33, 0.33].forEach((z) => g.add(mesh(ballGeo(0.07, 8), headMat, { x: 1.09, y: 0.5, z }, { cast: false })));
-        root.add(g);
-        return { g, direction, speed };
+    const tailMat = mat('#c3261f', { emissive: '#ff3a28', emissiveIntensity: 0.12, roughness: 0.4 });
+    const car = (look, lane, direction, speed, start) => {
+        const built = buildCar({ ...look, headMat, tailMat });
+        built.g.position.set(start, 0, lane);
+        built.g.rotation.y = direction > 0 ? 0 : Math.PI;
+        root.add(built.g);
+        return { ...built, direction, speed };
     };
-    const cars = [car('#d0a54e', 5.6, 1, 3.4, -18), car('#2456a6', 8.6, -1, 4.2, 6), car('#c63d32', 5.6, 1, 3.4, 9)];
+    const cars = [
+        car({ kind: 'sedan', color: '#f0b323', taxi: true }, 5.75, 1, 3.4, -18),
+        car({ kind: 'hatch', color: '#2f6fc4' }, 8.75, -1, 4.2, 6),
+        car({ kind: 'pickup', color: '#c63d32' }, 5.75, 1, 3.4, 13),
+    ];
 
-    const walker = (shirt, trousers, skin, style, z, direction, speed, start) => {
+    const walker = (look, z, direction, speed, start) => {
         const g = group({ x: start, z, ry: direction > 0 ? Math.PI / 2 : -Math.PI / 2 });
         const body = person({
-            skin, shirt, trousers, style, walking: true, legs: standingLegs(0.1),
-            arms: [-1, 1].map((side) => [[side * 0.25, 1.52, 0], [side * 0.32, 1.22, -0.02], [side * 0.33, 0.93, 0.05]]),
+            walking: true, swing: true, legs: standingLegs(0.1),
+            arms: [-1, 1].map((side) => [[side * 0.25, 1.52, 0], [side * 0.32, 1.22, -0.02], [side * 0.33, 0.93, 0.09]]),
+            ...look,
         });
         g.add(body.root, contact(0.8, 0.8, 0, 0, 0.02));
         g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
         root.add(g);
-        return { g, legs: body.legs, direction, speed };
+        return { g, legs: body.legs, arms: body.arms, direction, speed };
     };
     const walkers = [
-        walker('#b4553f', '#2b3550', '#c99274', 'long', 2.5, 1, 0.75, -9),
-        walker('#3f6f63', '#3b3b44', '#8d5f46', 'fade', 3.3, -1, 0.62, 8),
+        walker({ shirt: '#b4553f', trousers: '#2b3550', skin: '#c99274', hair: '#4a2a1a', style: 'long', bag: '#8a5a34' }, 2.5, 1, 0.75, -9),
+        walker({ shirt: '#3f6f63', trousers: '#3b3b44', shoes: '#f1ece2', skin: '#8d5f46', style: 'fade', wear: 'hoodie' }, 3.2, -1, 0.62, 8),
     ];
 
     /* After hours: someone at the locked door, looking to book */
-    const lateBody = walker('#7a5aa6', '#2b3550', '#c99274', 'bun', 2.3, 1, 0, 3.1);
+    const lateBody = walker({ shirt: '#7a5aa6', trousers: '#2b3550', skin: '#c99274', hair: '#4a2a1a', style: 'bun', wear: 'hoodie',
+        arms: [[[-0.25, 1.52, 0], [-0.32, 1.22, -0.02], [-0.33, 0.93, 0.09]], [[0.25, 1.52, 0], [0.34, 1.22, 0.07], [0.2, 1.31, 0.3]]] }, 2.3, 1, 0, 3.1);
     const late = lateBody.g;
     late.rotation.y = -0.35;
-    late.add(mesh(boxGeo(0.2, 0.34, 0.03, 0.012), mat('#cfe4ff', { emissive: '#cfe4ff', emissiveIntensity: 1.4 }), { x: 0.16, y: 1.38, z: 0.3, rx: -0.5 }, { cast: false }));
+    late.add(handPhone({ x: 0.17, y: 1.4, z: 0.35, rx: 0.4, ry: -0.2 }));
     const lateSays = bubble('“Can I get in Friday?”', { x: 3.66, y: 2.65, z: 2.3 }, 1.9, 0.2);
     root.add(lateSays);
     late.visible = lateSays.visible = false;
@@ -395,13 +404,15 @@ export function buildExterior(scene) {
             valanceMap.redraw();
         },
         /** Redraw lettering once the web font is in. */
-        refresh() { redrawSign(); lettering.redraw(); boardMap.redraw(); openMap.redraw(); lateSays.material.map.redraw(); },
+        refresh() { redrawSign(); redrawStreet(); lettering.redraw(); boardMap.redraw(); openMap.redraw(); lateSays.material.map.redraw(); },
         setDoor(open) { door.rotation.y = open * 1.75; },
         setClosed(closed) {
             state.closed = closed;
             showClosed();
         },
         flicker() { state.flicker = 1; },
+        /** The shops over the road are only there for a camera that looks out from our side of it. */
+        lookOut(on) { across.visible = on; },
         /** What a film scene has happening on the pavement, or null to leave it to the time of day. */
         direct(act) {
             state.act = act;
@@ -425,6 +436,7 @@ export function buildExterior(scene) {
             const stride = arrive > 0 && arrive < 1 ? Math.sin(arrive * 17) * 0.45 : 0;
             lateLegs[0].rotation.x = stride;
             lateLegs[1].rotation.x = -stride;
+            lateBody.arms[0].rotation.x = -stride * 0.7;
             lateSays.visible = state.closed && !act?.quiet;
             openCard.rotation.y = (act?.flip ?? 0) * Math.PI * 2;
             word.visible = (act?.word ?? 0) > 0.01;
@@ -445,6 +457,10 @@ export function buildExterior(scene) {
             lampMat.emissiveIntensity = 0.1 + n * 2.4;
             headMat.emissiveIntensity = 0.15 + n * 2;
             litMat.emissiveIntensity = n * 0.75;
+            displayMat.emissiveIntensity = 0.12 + n * 0.62;
+            tailMat.emissiveIntensity = 0.12 + n * 1.6;
+            tintGlass(n);
+            litLabelMat.emissiveIntensity = 0.4 + n * 0.7;
             signHalos.forEach((h) => { h.material.opacity = n * 0.55; });
             lampHalos.forEach((h) => { h.material.opacity = n * 0.42; });
             poleHalo.material.opacity = n * 0.35;
@@ -469,12 +485,17 @@ export function buildExterior(scene) {
             }
             pos.needsUpdate = true;
 
-            cars.forEach((c) => { c.g.position.x = wrap(c.g.position.x + c.direction * c.speed * dt, 34); });
+            cars.forEach((c) => {
+                c.g.position.x = wrap(c.g.position.x + c.direction * c.speed * dt, 34);
+                c.axles.forEach((axle) => { axle.rotation.z = (-c.direction * c.g.position.x) / c.radius; });
+            });
             walkers.forEach((w, i) => {
                 w.g.position.x = wrap(w.g.position.x + w.direction * w.speed * dt, 19);
                 const swing = Math.sin(t * w.speed * 6.5 + i);
                 w.legs[0].rotation.x = swing * 0.5;
                 w.legs[1].rotation.x = -swing * 0.5;
+                w.arms[0].rotation.x = -swing * 0.36;
+                w.arms[1].rotation.x = swing * 0.36;
                 w.g.position.y = Math.abs(swing) * 0.03;
             });
             leafSeed.forEach(([a, b, c], i) => {

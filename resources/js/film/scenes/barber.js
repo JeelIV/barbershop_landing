@@ -6,12 +6,14 @@ const AT_CHAIR = [-3.8, 1.7, -9.6];
 const tapping = (t, at) => t >= at && t < at + 0.5;
 const room = (end) => ({ url: file('room'), at: 0, loop: true, end, volume: 0.22 });
 
-const hers = line('unlock', 0.5);
-const PHONE = 1.8;
-const FINGER = hers.from[1] + 1.7;     // as "fingerprint" is said
+const hers = line('unlock', 0.35);
+const PHONE = 0.7;
+const FINGER = 1.8;                    // the phone opens to a fingerprint
+const WHO = hers.from[1] + 0.5;        // "It shows who is next."
+const HERS = hers.end + 2;
 
 export const unlock = {
-    length: hers.end + 1.5,
+    length: HERS,
     say: hers,
     music: 'day',
     dip: true,
@@ -30,6 +32,7 @@ export const unlock = {
         from: SAMS_PHONE,
         view: 'home',
         locked: t < FINGER + 0.3,
+        ping: t >= WHO,
         tap: tapping(t, FINGER) ? 'finger' : '',
     }),
 
@@ -39,10 +42,11 @@ export const unlock = {
     },
 
     sounds: [
-        room(hers.end + 1.5),
+        room(HERS),
         { url: file('pop'), at: PHONE, volume: 0.2 },
         { url: file('click'), at: FINGER, volume: 0.32 },
         { url: file('chime'), at: FINGER + 0.3, volume: 0.18 },
+        { url: file('pop'), at: WHO, volume: 0.26 },
     ],
 };
 
@@ -75,13 +79,14 @@ export const next = {
     ],
 };
 
-const cut = line('done', 0.4);
-const FINISH = cut.to[0] - 0.35;       // the scissors stop
-const SHOW = cut.to[0] + 0.35;
-const TAP = SHOW + 1.25;
+const cut = line('done', 0.35);
+const FINISH = 0.3;                    // the clippers stop
+const SHOW = 0.6;
+const TAP = 2.2;
+const CUT = 4.9;
 
 export const done = {
-    length: cut.end + 1.6,
+    length: CUT,
     say: cut,
     music: 'day',
     dip: true,
@@ -109,7 +114,7 @@ export const done = {
     },
 
     sounds: [
-        room(cut.end + 1.6),
+        room(CUT),
         { url: file('clippers'), at: 0.1, loop: true, end: FINISH + 0.1, volume: 0.2 },
         { url: file('pop'), at: SHOW, volume: 0.2 },
         { url: file('click'), at: TAP, volume: 0.34 },

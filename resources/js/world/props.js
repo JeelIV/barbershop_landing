@@ -1,5 +1,6 @@
 // Things that only exist while a film is playing: two hands writing, one lost slip and a golden thread.
-import { THREE, Builder, mat, mesh, group, boxGeo, cylGeo, PALETTE as P } from './kit.js';
+import { THREE, Builder, mesh, group, PALETTE as P } from './kit.js';
+import { flat, labelMat } from './labels.js';
 import { hand as fist, bone, tone } from './people.js';
 
 const clamp = (v) => Math.min(Math.max(v, 0), 1);
@@ -9,7 +10,7 @@ function writingHand(skin, sleeve, side) {
     const b = new Builder();
     const s = tone(skin, 0.62);
     b.add(new THREE.CylinderGeometry(0.006, 0.0025, 0.17, 8), P.black, { x: side * 0.018, y: 0.078, z: 0.026, rx: 0.32, rz: -side * 0.22 });
-    fist(b, s, [side * 0.042, 0.068, 0.04], side);
+    fist(b, s, [side * 0.05, 0.075, 0.062], side, [-side * 0.5, -0.3, -0.75], 1.05);
     bone(b, s, [side * 0.055, 0.07, 0.075], [side * 0.15, 0.105, 0.27], 0.028, 0.038);
     bone(b, tone(sleeve), [side * 0.13, 0.1, 0.23], [side * 0.27, 0.17, 0.58], 0.05, 0.062);
     const g = group({});
@@ -19,7 +20,7 @@ function writingHand(skin, sleeve, side) {
     return g;
 }
 
-export function buildProps(root, book, paper) {
+export function buildProps(root, book) {
     /* ---- Two people writing in one book ---- */
     const hands = [writingHand('#8d5f46', '#f3efe6', 1), writingHand('#c99274', '#c63d32', -1)];
     hands.forEach((h) => book.add(h));
@@ -28,7 +29,10 @@ export function buildProps(root, book, paper) {
     const onPage = (px, py) => [0.205 + (px / 320 - 0.5) * 0.4, (py / 420 - 0.5) * 0.52];
 
     /* ---- The slip that goes missing ---- */
-    const lone = mesh(boxGeo(0.13, 0.004, 0.23), mat('#fffdf4', { emissive: '#fff1c4', emissiveIntensity: 0.45 }), {}, { cast: false });
+    const paper = labelMat.clone(); // lit a little, so the eye follows it to the floor
+    Object.assign(paper, { emissiveMap: paper.map, emissiveIntensity: 0.45, side: THREE.DoubleSide });
+    paper.emissive.set('#fff1c4');
+    const lone = mesh(flat('slipFade', 0.29, 0.21).rotateX(-Math.PI / 2), paper, {}, { cast: false });
     lone.visible = false;
     root.add(lone);
 
@@ -68,7 +72,7 @@ export function buildProps(root, book, paper) {
                 const k = clamp(fall);
                 const flutter = Math.sin(k * 11) * (1 - k);
                 lone.position.set(3.36 - 0.6 * Math.min(k * 1.6, 1) + flutter * 0.14, 0.03 + 1.19 * (1 - k ** 1.7), -10.9 - 0.25 * k);
-                lone.rotation.set(flutter * 0.9, k * 3.6, Math.sin(k * 14) * (1 - k) * 0.8);
+                lone.rotation.set(flutter * 0.9, (k - 1) * 3.6 - 0.6, Math.sin(k * 14) * (1 - k) * 0.8); // lands the right way up for the camera
             }
 
             const pull = act?.thread;

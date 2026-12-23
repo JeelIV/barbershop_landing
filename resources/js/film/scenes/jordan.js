@@ -2,14 +2,15 @@
 import { line, ramp, file } from '../timing.js';
 import { room, shut, indoors } from './evening.js';
 
-const say = line('jordan', 0.6);
-const RISE = say.to[0] - 0.2;   // up and over the town
-const LOOK = say.to[1] + 0.2;   // towards one window
-const CUT = say.from[2] - 1.2;  // and through it
-const LIFT = CUT + 0.6;
+const say = line('jordan', 0.3);
+const RISE = 1.4;               // up and over the town
+const LOOK = 3.8;               // towards one window
+const CUT = 5.9;                // and through it
+const LIFT = CUT + 0.4;
+const END = CUT + 2.4;
 
 export default {
-    length: say.end + 1.8,
+    length: END,
     say,
     music: 'home',
     flash: CUT,
@@ -37,8 +38,8 @@ export default {
 
     act: (t) => {
         if (t >= CUT) return indoors(ramp(t, LIFT, LIFT + 1.5), ramp(t, LIFT + 1.2, LIFT + 1.7));
-        const high = ramp(t, RISE, RISE + 3);
-        return { ...shut, deep: 0.4 + 0.6 * high, fog: [34 + 14 * high, 88 + 44 * high], city: { focus: ramp(t, LOOK, LOOK + 2.2) } };
+        const high = ramp(t, RISE, RISE + 2);
+        return { ...shut, deep: 0.4 + 0.6 * high, fog: [34 + 14 * high, 88 + 44 * high], city: { focus: ramp(t, LOOK, LOOK + 1.4) } };
     },
 
     words(w, info, { say: spoken }) {
@@ -48,9 +49,9 @@ export default {
     sounds: [
         { url: file('night'), at: 0, end: CUT + 0.2, loop: true, volume: [[0, 0.22], [CUT - 0.3, 0.22], [CUT + 0.2, 0]] },
         { url: file('whoosh'), at: RISE, volume: 0.22 },
-        { url: file('whoosh'), at: LOOK + 1.4, volume: 0.16 },
+        { url: file('whoosh'), at: LOOK + 0.9, volume: 0.16 },
         { url: file('whoosh'), at: CUT - 0.25, volume: 0.3 },
-        { url: file('room'), at: CUT, loop: true, end: say.end + 1.8, volume: 0.3 },
+        { url: file('room'), at: CUT, loop: true, end: END, volume: 0.3 },
         { url: file('click'), at: LIFT + 1.25, volume: 0.18 },
     ],
 };

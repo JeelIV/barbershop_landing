@@ -28,7 +28,7 @@ $lead = fn (array $over = []) => array_merge([
 ], $over);
 
 it('says what is sold on the first screen and never names the first client', function () {
-    $html = $this->get('/')->assertOk()->assertSee('All under your own shop name.', false)->assertSee('See what it fixes')->getContent();
+    $html = $this->get('/')->assertOk()->assertSee('Customers book their haircut online, day or night.', false)->assertSee('All with your shop’s name on it.', false)->assertSee('See how it works')->assertSee('data-sound', false)->assertSee('data-film-go', false)->getContent();
 
     // The first client's name is spelled backwards-by-13 so it is not in the repository either.
     expect(strtolower($html))->not->toContain(str_rot13('ebfra'));
@@ -36,7 +36,7 @@ it('says what is sold on the first screen and never names the first client', fun
 
 it('tells six problems, then the same day solved, and leaves out follow-up emails', function () {
     $this->get('/')->assertSeeInOrder([
-        'The phone rings while you’re cutting.', 'Problem 6 of 6', 'one system for the whole shop.',
+        'You’re cutting, so you miss the call.', 'Problem 6 of 6', 'one system for the whole shop.',
         'It’s 9 PM, and your shop is closed.', 'A name and a phone number, and it’s sent.', 'Confirm it with one tap.', 'Cut finished? One tap.', 'Invoice made, money recorded.',
         'Your barbers see only what you allow.', 'Nothing missed.', 'What do missed bookings cost you?', 'Same day, two ways to run it.',
     ], false)->assertDontSee('Follow-up')->assertDontSee('follow-up');
@@ -51,9 +51,21 @@ it('says which problem each of the customer’s screens fixes, and only while th
 });
 
 it('shows the owner the day’s money signed in, on the computer and on the phone', function () {
-    $this->get('/')->assertSee('Sign in to access your Admin Dashboard.')->assertSee('On your computer or your phone:')
+    $this->get('/')->assertSee('Sign in to access your Admin Dashboard.')->assertSee('On your computer or your phone.')
         ->assertSee('Total Revenue')->assertSee('class="owner-phone"', false)
         ->assertSee('This fixes: Walk-ins.')->assertSee('This fixes: Closing time.')->assertSee('This fixes: Payday.');
+});
+
+it('keeps the price one tap away, only while pricing is shown', function () {
+    $this->get('/')->assertSee('Skip to price')->assertSee('class="nav-price"', false)->assertSee('Swipe up to watch');
+
+    Setting::put('show_pricing', false);
+
+    $this->get('/')->assertDontSee('Skip to price')->assertDontSee('href="#pricing"', false);
+});
+
+it('says who is next on the barber’s app screen, not as a part of its own', function () {
+    $this->get('/')->assertSee('It shows who is next.')->assertDontSee('id="stop-next"', false);
 });
 
 it('keeps the problem count and the before and after table in step with the admin', function () {

@@ -2,11 +2,11 @@
 import { line, ramp, file } from '../timing.js';
 
 const say = line('slips', 0.4);
-const COUNT = say.from[1] - 0.2;
-const LOSE = say.from[2] - 0.2;
+const COUNT = 1.4;                 // adding it up by hand
+const LOSE = say.from[1] - 0.2;    // "Lose one..."
 
 export default {
-    length: say.end + 2.6,
+    length: say.end + 2.2,
     say,
     shade: { from: 0, side: 'left' },
 
@@ -26,8 +26,8 @@ export default {
     ],
 
     act: (t) => ({
-        drop: ramp(t, 0.15, say.from[1] + 0.3),
-        lone: ramp(t, say.from[2] - 0.1, say.from[2] + 1.6), // the slip leaves the counter
+        drop: ramp(t, 0.15, COUNT + 0.5),
+        lone: ramp(t, say.from[1] - 0.1, say.from[1] + 1.6), // the slip leaves the counter
     }),
 
     words(w, info, { say: spoken }) {
@@ -36,9 +36,9 @@ export default {
 
     sounds: [
         { url: file('paper'), at: 0.2, volume: 0.3 },
-        { url: file('keys'), at: say.from[1], volume: 0.2 },
-        { url: file('paper'), at: say.from[2] - 0.1, end: say.from[2] + 0.9, volume: 0.22 },
-        { url: file('click'), at: say.from[2] + 1.55, volume: 0.2 },
+        { url: file('keys'), at: COUNT, volume: 0.2 },
+        { url: file('paper'), at: say.from[1] - 0.1, end: say.from[1] + 0.9, volume: 0.22 },
+        { url: file('click'), at: say.from[1] + 1.55, volume: 0.2 },
         { url: file('whoosh'), at: COUNT - 0.22, volume: 0.2 },
         { url: file('whoosh'), at: LOSE - 0.22, volume: 0.2 },
     ],

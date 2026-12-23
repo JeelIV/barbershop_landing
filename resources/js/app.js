@@ -81,6 +81,21 @@ watchButton?.addEventListener('click', () => {
     filmed.fresh(watchButton.dataset.watch); // watched before: this button still plays it from the start
 });
 
+/* The first screen's sound switch. A tap is what a browser needs; after it, scrolling plays with sound. */
+const soundSwitch = $('[data-sound]');
+let speaker = null; // the film, once it is here
+sound.onChange = () => {
+    if (!soundSwitch) return;
+    soundSwitch.setAttribute('aria-pressed', sound.on);
+    soundSwitch.querySelector('.wide').textContent = sound.on ? 'Sound is on' : 'Turn sound on';
+    soundSwitch.querySelector('.slim').textContent = sound.on ? 'Sound on' : 'Sound off';
+};
+soundSwitch?.addEventListener('click', () => {
+    if (sound.on) return sound.disable();
+    sound.enable();
+    speaker?.hello();
+});
+
 /* With motion turned down the stops stay still, with their words on a card. The stops read without the film too. */
 const loadFilm = () => (calm || !$('[data-film]') ? null
     : Promise.all([import('./film/director.js'), import('./film/plan.js')]).catch(() => null));
@@ -92,13 +107,15 @@ function startFilm([{ createFilm }, { FILMS }]) {
     story.attach(world);
     if (!film) return;
     story.attachFilm(film);
+    speaker = film;
+    if (soundSwitch) soundSwitch.hidden = false; // only where there are videos to hear
     /* The streets and Jordan's home are built in a quiet moment, long before the film that needs them. */
     if (films.some((f) => f.town)) {
         setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => world.prepare()) : world.prepare()), 4000);
     }
     if (watchButton && film.has(watchButton.dataset.watch)) {
         filmed = film;
-        watchButton.innerHTML = '<svg class="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Watch it with sound';
+        watchButton.innerHTML = '<svg class="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Watch how it works';
     }
 }
 

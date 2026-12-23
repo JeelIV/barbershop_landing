@@ -2,11 +2,12 @@
 import { line, ramp, file } from '../timing.js';
 
 const say = line('payday', 0.4);
-const HIS = say.from[1] + (say.to[1] - say.from[1]) * 0.5; // "Your barber says nine."
-const ARGUE = say.from[2] - 0.2;
+const MINE = say.from[0] + (say.to[0] - say.from[0]) * 0.27; // "...you say seven cuts."
+const HIS = say.from[0] + (say.to[0] - say.from[0]) * 0.64;  // "Your barber says nine."
+const ARGUE = say.from[1] - 0.2;
 
 export default {
-    length: say.end + 2.6,
+    length: say.end + 2.2,
     say,
     shade: { from: 0, side: 'left' },
 
@@ -28,17 +29,17 @@ export default {
         /* The two counts, each on the side of the shop it belongs to. */
         const mine = w.el('film-tag', 'You: 7 cuts');
         const theirs = w.el('film-tag film-tag-red', 'Barber: 9 cuts');
-        w.slam(mine, spoken.from[1] + 0.1, 1.8);
+        w.slam(mine, MINE, 1.8);
         w.slam(theirs, HIS, 1.8);
         w.tl.set([mine, theirs], { autoAlpha: 0 }, ARGUE);
-        w.pin(mine, () => [3.45, 1.7, -10.7], spoken.from[1], ARGUE);
+        w.pin(mine, () => [3.45, 1.7, -10.7], MINE, ARGUE);
         w.pin(theirs, () => [2.6, 2.35, -11.6], HIS, ARGUE);
     },
 
     sounds: [
-        { url: file('pop'), at: say.from[1] + 0.1, volume: 0.22 },
+        { url: file('pop'), at: MINE, volume: 0.22 },
         { url: file('pop'), at: HIS, volume: 0.22 },
-        { url: file('thud'), at: say.from[2] - 0.15, volume: 0.3 },
+        { url: file('thud'), at: ARGUE, volume: 0.3 },
         { url: file('whoosh'), at: ARGUE - 0.22, volume: 0.2 },
     ],
 };

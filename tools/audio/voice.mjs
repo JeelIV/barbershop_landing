@@ -10,83 +10,71 @@ import { OUT, PUBLIC, HERE, writeWav, level, toM4a } from './lib.mjs';
 
 const VOICE = 'am_michael';
 const OTHERS = ['am_fenrir', 'af_heart']; // for comparing: node voice.mjs try
-const SPEED = 0.94;
+const SPEED = 0.9;
 
 /* Each sentence: [the words on screen, quiet seconds before it, how to say them].
    The third part is only needed when the voice differs from the writing: figures, names, or a second speaker.
-   The words on screen must match the page. If somebody edits a problem in the admin, the page shows the
-   new words and stays silent for that scene until these lines are changed and recorded again. */
+   The words on screen must match the page: the first line is a stop's heading, the second (where there is one)
+   the line under it, or for a problem what it costs. If somebody edits either in the admin, the page shows the new words and stays silent for
+   that scene until these lines are changed and recorded again. */
 const LINES = {
     ring: [
-        ['The phone rings while you’re cutting.', 0],
-        ['You can’t answer, so the caller hangs up.', 0.45],
-        ['That’s a $35 cut, gone.', 0.55, [["That's a thirty-five dollar cut, gone."]]],
+        ['You’re cutting, so you miss the call.', 0],
+        ['That’s a $35 cut, gone.', 0.65, [['That\'s a thirty five dollar cut, gone.']]],
     ],
     book: [
-        ['Two people get the same time.', 0],
-        ['It’s a paper book, so nobody notices.', 0.5],
-        ['One has to wait, and may not come back.', 0.55],
+        ['Your book has two people at the same time.', 0],
+        ['One may not come back.', 0.65],
     ],
     walkin: [
-        ['A walk-in asks, “Any time today?”', 0, [['A walk-in asks,'], ['Any time today?', 'af_heart', 0.2]]],
-        ['You don’t know your free times, so you guess.', 0.45],
-        ['They leave, or they wait too long.', 0.55],
+        ['A walk-in asks for a time. You can only guess.', 0],
+        ['So they walk out.', 0.65],
     ],
     closed: [
-        ['At night, your shop can’t take bookings.', 0],
-        ['Someone wants a cut, but nobody answers.', 0.5],
-        ['They book with another shop.', 0.55],
+        ['At night, nobody answers your phone.', 0],
+        ['So they book somewhere else.', 0.65],
     ],
     recap: [
         ['Four people wanted your chair today.', 0],
-        ['How many did you keep?', 0.7],
+        ['Which of these happen in your shop?', 0.7],
     ],
     slips: [
-        ['At closing, you add up the day by hand.', 0],
-        ['Cash, paper slips and a calculator.', 0.45],
-        ['Lose one slip, and the total is wrong.', 0.55],
+        ['At closing, you add up slips by hand.', 0],
+        ['Lose one, and the total is wrong.', 0.65],
     ],
     payday: [
-        ['On payday, your numbers don’t match.', 0],
-        ['You counted 7 cuts. Your barber says 9.', 0.45, [['You counted seven cuts. Your barber says nine.']]],
-        ['Now you’re arguing about money.', 0.55],
+        ['On payday, you say 7 cuts. Your barber says 9.', 0, [['On payday, you say seven cuts. Your barber says nine.']]],
+        ['Now you’re arguing about money.', 0.65],
+    ],
+    turn: [
+        ['There is a simpler way to run your shop.', 0],
+        ['Meet ChairThread: one system for the whole shop.', 1.8, [['Meet Chair Thread. One system for the whole shop.']]],
+        ['A client books. Your desk sees it. Your barber gets it. You see the money.', 0.8],
     ],
     jordan: [
         ['It’s 9 PM, and your shop is closed.', 0, [['It’s nine P M, and your shop is closed.']]],
-        ['Across town, Jordan needs a haircut.', 1.1],
-        ['This time, nobody has to call you.', 4.6],
+        ['Jordan still books a haircut.', 0.9],
     ],
     site: [
         ['Jordan opens your website.', 0],
-        ['Your shop’s name, your services, your prices.', 1],
-        ['This fixes: After hours.', 0.9, [['This fixes after hours.']]],
-        ['It takes bookings day and night.', 0.35],
     ],
     time: [
         ['Jordan picks a service, a barber and a time.', 0],
-        ['Only free times show.', 0.9],
-        ['This fixes: Double booking.', 1, [['This fixes double booking.']]],
-        ['Two people can’t pick the same time.', 0.35],
+        ['Only free times show.', 0.5],
     ],
     booked: [
         ['A name and a phone number, and it’s sent.', 0],
-        ['No account, and no app to download.', 1.2],
-        ['This fixes: Missed calls.', 1.6, [['This fixes missed calls.']]],
-        ['And your phone never rang.', 0.45],
+        ['And your phone never rang.', 0.9],
     ],
     calendar: [
         ['It lands on your calendar.', 0],
-        ['One column for each barber, so open gaps are easy to see.', 0.8],
-        ['This fixes: Walk-ins.', 1, [['This fixes walk-ins.']]],
-        ['A walk-in? Tap a free time.', 0.35],
     ],
     confirm: [
         ['Confirm it with one tap.', 0],
-        ['Or move it to another time or barber.', 0.8],
     ],
     unlock: [
         ['Your barber has it on their phone.', 0],
-        ['The staff app can be locked with a fingerprint.', 0.6],
+        ['It shows who is next.', 0.35],
     ],
     next: [
         ['Each barber sees who is next.', 0],
@@ -94,39 +82,25 @@ const LINES = {
     ],
     done: [
         ['Cut finished? One tap.', 0],
-        ['Checkout opens with the client and service already filled in.', 0.8],
     ],
     total: [
         ['The bill adds itself up.', 0],
-        ['Service, products, tip and sales tax.', 0.6],
-        ['This fixes: Closing time.', 1, [['This fixes closing time.']]],
-        ['No more adding up by hand.', 0.35],
     ],
     invoice: [
         ['Invoice made, money recorded.', 0],
-        ['Note how they paid, then email it or save a PDF.', 0.7],
     ],
     money: [
         ['See today’s money, and who earned it.', 0],
-        ['On your computer or your phone: revenue, tips and each barber’s share.', 0.7],
-        ['This fixes: Payday.', 0.9, [['This fixes payday.']]],
-        ['Every cut is on record.', 0.35],
+        ['On your computer or your phone.', 0.35],
     ],
     perms: [
         ['Your barbers see only what you allow.', 0],
-        ['Switch a screen off and it leaves their app at once.', 0.7],
     ],
     rules: [
         ['Change your shop yourself.', 0],
-        ['Services, prices, hours, holidays, photos and reviews.', 0.6],
     ],
     close: [
-        ['One booking. One day. Nothing missed.', 0, [['One booking.'], ['One day.', undefined, 0.3], ['Nothing missed.', undefined, 0.45]]],
-    ],
-    turn: [
-        ['There is a simpler way to run your shop.', 0],
-        ['Meet ChairThread: one system for the whole shop.', 1.8, [['Meet Chair Thread. One system for the whole shop.']]],
-        ['A client books. Your desk sees it. Your barber gets it. You see the money.', 0.7],
+        ['One booking. One day. Nothing missed.', 0, [['One booking.'], ['One day.', undefined, 0.2], ['Nothing missed.', undefined, 0.3]]],
     ],
 };
 

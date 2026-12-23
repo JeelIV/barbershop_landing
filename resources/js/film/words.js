@@ -25,28 +25,26 @@ export function writer(box) {
         el('slim', short, parent, 'span');
     }
 
-    /* What makes a chapter part of a website: say whether it happens to you, and go to its fix. */
-    function choices(info, at, parent) {
-        const acts = el('cap-acts', '', parent, 'div');
-        const ask = el('cap-ask', '', acts, 'div');
-        ask.setAttribute('role', 'group');
-        ask.setAttribute('aria-label', `${info.name}: does this happen in your shop?`);
-        either('Does this happen in your shop?', 'In your shop?', el('cap-q', '', ask, 'span'));
-        for (const [value, text] of [['yes', 'Yes'], ['no', 'No']]) {
-            const button = el('cap-answer', text, ask, 'button');
-            button.type = 'button';
-            button.dataset.answer = value;
-            button.setAttribute('aria-pressed', 'false');
-        }
-        el('cap-tally', '', ask, 'span').dataset.tally = 'so-far';
-        if (info.fix) {
-            const link = el('cap-fix', '', acts, 'a');
-            link.href = `#stop-${info.fix}`;
-            link.dataset.fix = info.fix;
-            either(`See the fix: ${info.fixLabel} →`, 'See the fix →', link);
+    /* What makes a video part of a website: tap the problems that happen in your shop. It sits on the last
+       chapter of a video, which stays put, so there is all the time in the world to use it. */
+    function checks(question, list, at, parent, { asked = false } = {}) {
+        const acts = el('cap-checks', '', parent, 'div');
+        acts.setAttribute('role', 'group');
+        acts.setAttribute('aria-label', question);
+        /* Where the narrator has not just asked it, the question is written above the chips. */
+        if (asked) el('cap-question', question, acts);
+        for (const { key, name } of list) {
+            const chip = el('cap-check', name, acts, 'button');
+            chip.type = 'button';
+            chip.dataset.check = key;
+            chip.setAttribute('aria-pressed', 'false');
         }
         tl.fromTo(acts, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.4 }, at);
+        return acts;
     }
+
+    /* A short line nobody says: it arrives quickly, to be read. */
+    const written = (text, at, className, parent) => spoken(text, at, at + 0.6, className, parent);
 
     const rise = (node, at, from = { y: 24 }, duration = 0.5, ease = 'power3.out') =>
         tl.fromTo(node, { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, scale: 1, duration, ease, overwrite: false }, at);
@@ -74,52 +72,52 @@ export function writer(box) {
         el,
         rise,
         spoken,
+        checks,
         group: (className, parent = box) => el(className, '', parent, 'div'),
         /* One problem, always told the same way: its name, what happens, and what it costs.
-           The words are the narrator's words, and they all stay until the scene ends. */
+           The narrator says each sentence, with a breath between them. All stay until the chapter ends. */
         problem(info, say) {
             const cap = el('cap', '', box, 'div');
             rise(el('cap-when', info.when, cap), 0.1, { y: 14 }, 0.4);
             rise(el('cap-name', info.name, cap), 0.2, { x: -44 }, 0.55, 'power4.out');
-            const first = spoken(info.title, say.from[0], say.to[0], 'cap-line', cap);
-            const second = spoken(info.body, say.from[1], say.to[1], 'cap-line', cap);
+            const at = (n) => [say.from[n] ?? say.end, say.to[n] ?? say.end + 1];
+            const lines = [info.title, info.body].filter(Boolean).map((text, n) => spoken(text, ...at(n), 'cap-line', cap));
             /* The sentence being said is the bright one. */
-            if (first) tl.to(first, { opacity: 0.72, duration: 0.3 }, say.from[1] - 0.05);
-            if (second) tl.to(second, { opacity: 0.72, duration: 0.3 }, say.from[2] - 0.05);
+            lines.forEach((node, n) => tl.to(node, { opacity: 0.72, duration: 0.3 }, at(n + 1)[0] - 0.05));
             if (info.tag) {
+                const [from, to] = at(lines.length);
                 const card = el('cap-cost', '', cap, 'div');
-                rise(card, say.from[2] - 0.15, { y: 26 }, 0.35, 'back.out(1.6)');
+                rise(card, from - 0.15, { y: 26 }, 0.35, 'back.out(1.6)');
                 el('cap-label', 'What it costs you', card);
-                spoken(info.tag, say.from[2], say.to[2], 'cap-figure', card);
+                spoken(info.tag, from, to, 'cap-figure', card);
             }
-            choices(info, say.from[2] + 0.5, cap);
         },
-        /* A part of the day solved: two sentences, then the problem this screen answers (a green card) or one
-           last line. data-say numbers them, so an upright phone can show one at a time, like subtitles. */
+        /* A part of the day solved: a sentence or two, then the problem this screen answers (a green card) or one
+           last written line. data-say numbers the sentences, so an upright phone can show one at a time. */
         story(info, say, { name, card = false, tryIt = '', tryUntil }) {
             const cap = el('cap cap-story', '', box, 'div');
             rise(el('cap-when', info.when, cap), 0.1, { y: 14 }, 0.4);
             rise(el('cap-name', name, cap), 0.2, { x: -44 }, 0.55, 'power4.out');
-            const sentence = (text, n, className = 'cap-line') => {
-                const node = spoken(text, say.from[n], say.to[n], className, cap);
+            const sentence = (text, n) => {
+                if (say.from[n] === undefined) return null;
+                const node = spoken(text, say.from[n], say.to[n], 'cap-line', cap);
                 if (node) node.dataset.say = n;
                 return node;
             };
             const first = sentence(info.title, 0);
             const second = sentence(info.body, 1);
-            if (first) tl.to(first, { opacity: 0.72, duration: 0.3 }, say.from[1] - 0.05);
-            if (second && say.from[2] !== undefined) tl.to(second, { opacity: 0.72, duration: 0.3 }, say.from[2] - 0.05);
+            if (first && second) tl.to(first, { opacity: 0.72, duration: 0.3 }, say.from[1] - 0.05);
+            const after = say.from.at(-1) + 0.5; // while the last sentence is being said
             if (card && info.tag) {
                 const fixes = el('cap-cost cap-fixes', '', cap, 'div');
-                fixes.dataset.say = 2;
-                rise(fixes, say.from[2] - 0.15, { y: 26 }, 0.35, 'back.out(1.6)');
-                if (info.fixes) spoken(`This fixes: ${info.fixes}.`, say.from[2], say.to[2], 'cap-label', fixes);
-                spoken(info.tag, say.from[3], say.to[3], 'cap-figure', fixes);
-            } else sentence(info.tag, 2, 'cap-line cap-punch');
+                rise(fixes, after, { y: 26 }, 0.35, 'back.out(1.6)');
+                if (info.fixes) written(`This fixes: ${info.fixes}.`, after + 0.1, 'cap-label', fixes);
+                written(info.tag, after + 0.15, 'cap-figure', fixes);
+            } else if (info.tag) written(info.tag, after, 'cap-line cap-punch', cap);
             if (tryIt) {
                 const hint = el('cap-try', tryIt, cap);
-                /* Where the screen leaves before the words end, the hint has to come earlier. */
-                rise(hint, tryUntil === undefined ? say.end + 0.2 : Math.min(say.end + 0.2, tryUntil - 2.2), { y: 10 }, 0.4);
+                /* Early, while there is still time to reach for the screen. */
+                rise(hint, tryUntil === undefined ? say.from[0] + 0.8 : Math.min(say.from[0] + 0.8, tryUntil - 1.6), { y: 10 }, 0.4);
                 if (tryUntil !== undefined) tl.set(hint, { autoAlpha: 0 }, tryUntil);
             }
             return cap;

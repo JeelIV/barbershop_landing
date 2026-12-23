@@ -5,14 +5,15 @@ const MONITOR = [3.7, 1.66, -5.7]; // the owner's screens grow out of the comput
 const tapping = (t, at) => t >= at && t < at + 0.5;
 const room = (end) => ({ url: file('room'), at: 0, loop: true, end, volume: 0.2 });
 
-const earned = line('money', 0.7);
-const LOGIN = 0.9;                       // the sign-in screen comes up
-const ENTER = 2.1;                       // ... and is used
-const PHONE = earned.from[1] + 1.0;      // "... or your phone"
-const SHOW = PHONE + 1.2;                // the app keeps money hidden until it is asked for
+const earned = line('money', 0.4);
+const LOGIN = 0.4;                       // the sign-in screen comes up
+const ENTER = 1.4;                       // ... and is used
+const PHONE = earned.from[1] + 0.5;      // "... or your phone"
+const SHOW = PHONE + 1.1;                // the app keeps money hidden until it is asked for
+const EARNED = 7.8;
 
 export const money = {
-    length: earned.end + 1.4,
+    length: EARNED,
     say: earned,
     music: 'day',
     dip: true,
@@ -40,7 +41,7 @@ export const money = {
     },
 
     sounds: [
-        room(earned.end + 1.4),
+        room(EARNED),
         { url: file('pop'), at: LOGIN, volume: 0.2 },
         { url: file('click'), at: ENTER, volume: 0.32 },
         { url: file('shimmer'), at: ENTER + 0.3, volume: 0.18 },
@@ -50,12 +51,13 @@ export const money = {
     ],
 };
 
-const allow = line('perms', 0.4);
-const SCREEN = 0.5;                      // the same computer, another page
-const OFF = allow.from[1] + 0.9;       // "switch a screen off"
+const allow = line('perms', 0.3);
+const SCREEN = 0.3;                      // the same computer, another page
+const OFF = 2;                           // a screen is switched off
+const ALLOW = 5.1;
 
 export const perms = {
-    length: allow.end + 1.8,
+    length: ALLOW,
     say: allow,
     music: 'day',
     shade: { from: 0, side: 'left' },
@@ -81,25 +83,26 @@ export const perms = {
     },
 
     sounds: [
-        room(allow.end + 1.8),
+        room(ALLOW),
         { url: file('pop'), at: SCREEN, volume: 0.2 },
         { url: file('click'), at: OFF, volume: 0.36 },
         { url: file('whoosh'), at: OFF + 0.2, volume: 0.12 },
     ],
 };
 
-const yours = line('rules', 0.4);
-/* Each label lands on its place in the shop as the narrator names it: [seconds into the second sentence, label, place]. */
+const yours = line('rules', 0.35);
+const YOURS = 5.4;
+/* The labels land on their places in the shop one after another: [seconds after the narrator starts, label, place]. */
 const PLACES = [
-    [0, 'Services and prices', [-4.3, 1.8, -9.6]],
-    [1.05, 'Working hours', [0, 4.4, -15.9]],
-    [1.75, 'Holidays and closures', [3.7, 1.7, -5.6]],
-    [2.55, 'Photos', [-5.9, 2.9, -2.9]],
-    [3.15, 'Reviews', [3.2, 1.2, -1.6]],
-].map(([at, label, place]) => ({ at: yours.from[1] + at, label, place }));
+    [0.25, 'Services and prices', [-4.3, 1.8, -9.6]],
+    [0.7, 'Working hours', [0, 4.4, -15.9]],
+    [1.15, 'Holidays and closures', [3.7, 1.7, -5.6]],
+    [1.6, 'Photos', [-5.9, 2.9, -2.9]],
+    [2.05, 'Reviews', [3.2, 1.2, -1.6]],
+].map(([at, label, place]) => ({ at: yours.from[0] + at, label, place }));
 
 export const rules = {
-    length: yours.end + 1.7,
+    length: YOURS,
     say: yours,
     music: 'day',
     dip: true,
@@ -123,15 +126,15 @@ export const rules = {
     },
 
     sounds: [
-        room(yours.end + 1.7),
+        room(YOURS),
         ...PLACES.map(({ at }) => ({ url: file('pop'), at, volume: 0.22 })),
     ],
 };
 
-const last = line('close', 1.1);
+const last = line('close', 0.6);
 
 export const close = {
-    length: last.end + 4,
+    length: last.end + 2.5,
     say: last,
     music: 'day',
     dip: true,
@@ -156,7 +159,7 @@ export const close = {
     },
 
     sounds: [
-        { url: file('night'), at: 0, loop: true, end: last.end + 4, volume: 0.18 },
+        { url: file('night'), at: 0, loop: true, end: last.end + 2.5, volume: 0.18 },
         { url: file('shimmer'), at: 0.5, volume: 0.22 },
         { url: file('chime'), at: last.to[0] + 0.9, volume: 0.2 },
     ],

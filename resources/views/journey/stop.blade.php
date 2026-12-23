@@ -40,7 +40,7 @@
             </h1>
             @if ($s['body'])<p class="lede">{{ $t($s['body']) }}</p>@endif
             <div class="namer" data-pointer>
-                <label for="shopName">See it with your shop’s name</label>
+                <label for="shopName">Type your shop’s name to try it</label>
                 <div class="namer-row">
                     <input id="shopName" data-shop-input type="text" maxlength="26" placeholder="Your Barbershop" autocomplete="organization">
                     <div class="swatches" role="group" aria-label="Shop color">
@@ -52,9 +52,16 @@
                 <p class="hint">It goes on the sign, the screens and the invoice.</p>
             </div>
             <div class="actions">
-                @if ($problemKeys)<a class="btn btn-ink" href="#stop-{{ $problemKeys[0] }}" data-jump data-watch="{{ $problemKeys[0] }}">See what it fixes</a>@endif
+                @if ($problemKeys)<a class="btn btn-ink" href="#stop-{{ $problemKeys[0] }}" data-jump data-watch="{{ $problemKeys[0] }}">See how it works</a>@endif
+                <button type="button" class="btn btn-sound" data-sound aria-pressed="false" aria-label="Sound" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
+                    <span class="wide">Turn sound on</span><span class="slim">Sound off</span>
+                </button>
                 <a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a>
             </div>
+            @if ($problemKeys)
+                <a class="swipe" href="#stop-{{ $problemKeys[0] }}" data-jump><span class="wide">Scroll to watch</span><span class="slim">Swipe up to watch</span><i aria-hidden="true">↓</i></a>
+            @endif
         @else
             @if ($label)<p class="when">{{ $label }}</p>@endif
             <h2>{{ $t($s['title']) }}</h2>

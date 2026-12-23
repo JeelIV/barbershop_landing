@@ -2,17 +2,18 @@
 import { line, ramp, file } from '../timing.js';
 
 const say = line('closed', 0.6);
-const DOOR = say.from[1] - 0.2;
-const THEM = say.from[2] - 0.2;
-const FLIP = 1.9;
-const ARRIVE = [1.7, say.from[1] + 0.7];
-const AWAY = [say.from[2] - 0.1, say.end + 1.6];
+const NOBODY = say.from[0] + 1.1;  // "...nobody answers your phone."
+const DOOR = NOBODY - 0.1;
+const THEM = say.from[1] - 0.2;    // "So they book somewhere else."
+const FLIP = 1.5;
+const ARRIVE = [0.9, NOBODY + 0.6];
+const AWAY = [THEM + 0.1, THEM + 1.8];
 /* The lamps go out one after another. */
-const SWITCHES = [0.7, 1.1, 1.5];
+const SWITCHES = [0.6, 0.9, 1.2];
 const power = (t) => [1, 0.66, 0.4, 0.16][SWITCHES.filter((s) => t >= s).length];
 
 export default {
-    length: say.end + 2.6,
+    length: say.end + 2.2,
     say,
     dip: true, // the day has turned into night
     shade: { from: 0, side: 'left' },
@@ -39,7 +40,7 @@ export default {
         flip: ramp(t, FLIP, FLIP + 0.6),
         late: t < AWAY[0] ? ramp(t, ...ARRIVE) : 1 - 0.9 * ramp(t, ...AWAY),
         leaving: t >= AWAY[0],
-        word: ramp(t, say.from[1] + 1.3, say.from[1] + 1.7), // "...nobody answers."
+        word: ramp(t, NOBODY + 0.3, NOBODY + 0.7), // "...nobody answers."
     }),
 
     words(w, info, { say: spoken }) {
@@ -50,7 +51,7 @@ export default {
         { url: file('night'), at: 0, volume: 0.22 },
         ...SWITCHES.map((at) => ({ url: file('click'), at, volume: 0.35 })),
         { url: file('click'), at: FLIP + 0.3, volume: 0.25 },
-        { url: file('thud'), at: say.from[1] + 1.35, volume: 0.3 },
+        { url: file('thud'), at: NOBODY + 0.35, volume: 0.3 },
         { url: file('whoosh'), at: DOOR - 0.22, volume: 0.22 },
     ],
 };

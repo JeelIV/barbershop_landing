@@ -66,7 +66,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     }
 
     /* One place at a time: Jordan's home leaves the shop out, and from high above the town the shop's roof covers its room. */
-    function elsewhere(act, eye) {
+    function elsewhere(act, eye, away) {
         const atHome = !!(town && act?.home);
         const roofed = !!(town && act?.city && eye > 9);
         town?.direct(act, animate ? clock : 2);
@@ -75,6 +75,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         indoors = atHome || roofed;
         inside.root.visible = !indoors;
         sky.clear(!!(town && act?.city));
+        outside.lookOut(away < 8 && !act?.city);
         /* Haze is set per shot: across a town it has to reach much further than along one pavement. */
         [scene.fog.near, scene.fog.far] = act?.fog ?? [34, 88];
     }
@@ -112,7 +113,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         }
         inside.direct(act);
         outside.direct(act);
-        elsewhere(act, cue ? cue.pos[1] : pose.pos.y);
+        elsewhere(act, ...(cue ? [cue.pos[1], cue.pos[2]] : [pose.pos.y, pose.pos.z]));
         inside.setRing(hushed ? 0 : view.ring);
         inside.setReceipt(act?.receipt ?? view.receipt);
         inside.setClock(act?.hour ?? view.hour);

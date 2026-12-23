@@ -1,12 +1,13 @@
 // Plays a run of scenes like one video that the visitor can also handle like a page. One clock drives the
-// camera, the people, the words and the sound, so they can never come apart. Each scene is a chapter: a
-// scroll or a click moves to it, and one that has been told already is shown complete, not played again.
+// camera, the people, the words and the sound, so they can never come apart. Each scene is a chapter: they
+// follow one another by themselves, a tab jumps to any of them, and one scroll leaves the whole video.
+// A video that has been watched is not played again by itself when the visitor comes back to it.
 import gsap from 'gsap';
 import { writer } from './words.js';
 import { clamp, file } from './timing.js';
 import { cameraAt } from './camera.js';
 import { volumeAt } from './sound.js';
-import { $$, fine, shopProblems, saveShopProblems } from '../state.js';
+import { $$, shopProblems, saveShopProblems } from '../state.js';
 import ring from './scenes/ring.js';
 import book from './scenes/book.js';
 import walkin from './scenes/walkin.js';
@@ -30,7 +31,7 @@ const NAMES = { // chapters that are not one problem
     calendar: 'Your calendar', confirm: 'Confirm', unlock: 'The app', next: 'Next up', done: 'Cut done', total: 'Checkout', invoice: 'Invoice',
     money: 'Today’s money', perms: 'Permissions', rules: 'Your shop', close: 'The end',
 };
-const MODES = { pause: 'Pause', play: 'Play', replay: 'Play this part again' };
+const MODES = { pause: 'Pause', play: 'Play', replay: 'Play again' };
 const PATIENCE = 1500; // ms to wait for the sound before starting without it
 
 /* The stops of a film, plus the scene that only makes sense when its four subjects are all there. */
@@ -74,12 +75,22 @@ function duck(from, to, voices, hushes) {
 
 const plain = (text) => text.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 /* The sentences of a scene as the page has them, in the order they are spoken. */
-const solved = (i) => [i.title, i.body, i.fixes ? `This fixes: ${i.fixes}.` : '', i.tag]; // screens that fix a problem
-const PAGE = { turn: (i) => [null, i.title, i.body], recap: () => [], site: solved, time: solved, booked: solved, calendar: solved, total: solved, money: solved };
+/* A problem is read whole: what happens, and what it costs. Turning to the fix starts with a line of its own.
+   In the other chapters the narrator reads the heading and sometimes the line under it, and the rest of a stop's
+   words are for the plain page (reduced motion, no 3D, screen readers). */
+const problem = (i) => [i.title, i.body, i.tag].filter(Boolean);
+const PAGE = {
+    ring: problem, book: problem, walkin: problem, closed: problem, slips: problem, payday: problem,
+    turn: (i) => ['There is a simpler way to run your shop.', i.title, i.body],
+    recap: () => [],
+};
 /* If somebody has edited the words since they were recorded, the scene shows the new ones and
    the narrator keeps quiet: what is heard is never different from what is read. */
-const recorded = (beat) => (PAGE[beat.key] ?? ((i) => [i.title, i.body, i.tag]))(beat.info)
-    .every((text, i) => text === null || plain(text) === plain(beat.say.text[i] ?? ''));
+const recorded = (beat) => {
+    const page = (PAGE[beat.key] ?? ((i) => [i.title, i.body].slice(0, beat.say.text.length)))(beat.info);
+    if (PAGE[beat.key] === problem && page.length !== beat.say.text.length) return false;
+    return page.every((text, i) => plain(text ?? '') === plain(beat.say.text[i] ?? ''));
+};
 
 function compose(film) {
     const beats = cast(film.beats);
@@ -116,6 +127,7 @@ export function createFilm({ world, sound, films, go, phone }) {
     const soundButton = find('sound');
     const playButton = find('play');
     const backButton = document.querySelector('[data-film-back]');
+    const goNext = find('go'); // jumps up when a video is over: scroll on
 
     const scenes = new Map(films.map((film) => [film.key, compose(film)]));
     const doors = films.find((f) => f.doors)?.doors;
@@ -136,12 +148,9 @@ export function createFilm({ world, sound, films, go, phone }) {
     let t = 0;
     let last = 0;
     let running = false; // the clock is moving
-    let through = false; // play on over chapters already told, after "play again"
     let waiting = false; // holding a first frame until the sound has arrived
     let run = 0;         // changes whenever the film restarts, so a late download does nothing
     let cutAt = -1e9;    // when a chapter was chosen, so it can come up out of black
-    let busyUntil = 0;   // the visitor is using the buttons under the words: do not move on yet
-    let held = false;    // ... and the chapter is over, waiting for them
     let fixing = null;   // the chapter somebody left to look at its fix
     let asked = null;    // the chapter somebody asked for before its film was on screen
     let revisit = false; // the chapter is shown again, complete, and not played
@@ -163,7 +172,11 @@ export function createFilm({ world, sound, films, go, phone }) {
             box.className = `beat beat-${beat.key}`;
             words.append(box);
             const w = writer(box);
-            beat.words(w, beat.info, { say: beat.say, end: beat.key === 'turn' && end.firstElementChild ? end : null });
+            beat.words(w, beat.info, {
+                say: beat.say,
+                end: beat.key === 'turn' && end.firstElementChild ? end : null,
+                problems: scene.beats.filter((b) => b.info.name).map((b) => ({ key: b.key, name: b.info.name })),
+            });
             master.add(w.tl, beat.at);
             writers.push(w);
             boxes.push(box);
@@ -194,26 +207,25 @@ export function createFilm({ world, sound, films, go, phone }) {
         chips = [];
     }
 
-    /* Shows the visitor's own answers: the pressed buttons and the running count. */
+    /* Shows what the visitor has ticked: the pressed chips, the count, and where "how it's fixed" leads. */
     function paint() {
         const yes = problems.filter((b) => answers[b.key]);
-        boxes.forEach((box, i) => {
-            const own = scene.beats[i].key;
-            $$('[data-answer]', box).forEach((button) => {
-                button.setAttribute('aria-pressed', own in answers && (button.dataset.answer === 'yes') === Boolean(answers[own]));
-            });
-        });
-        const today = yes.filter((b) => scene.beats.includes(b)).length;
-        const text = {
-            'so-far': `${yes.length} of ${problems.length} so far`,
-            day: `You said ${today} of these happen in your shop.`,
-            all: `${yes.length} of ${problems.length} happen in your shop.`,
-        };
+        $$('[data-check]', words).forEach((chip) => chip.setAttribute('aria-pressed', Boolean(answers[chip.dataset.check])));
+        const here = yes.filter((b) => scene.beats.includes(b));
+        const text = { day: `${here.length} of these happen in your shop.`, all: `${yes.length} of ${problems.length} happen in your shop.` };
         $$('[data-tally]', words).forEach((node) => {
             const kind = node.dataset.tally;
             node.textContent = text[kind];
-            (node.closest('.film-mine') ?? node).hidden = !(kind === 'day' ? today : yes.length);
+            /* The count of this video's own problems keeps its link even when nothing is ticked. */
+            if (kind === 'day') node.hidden = !here.length;
+            else (node.closest('.film-mine') ?? node).hidden = !yes.length;
         });
+        const go = words.querySelector('[data-fix]');
+        if (go) {
+            const to = here.find((b) => b.info.fix)?.info.fix ?? 'jordan';
+            go.dataset.fix = to;
+            go.href = `#stop-${to}`;
+        }
     }
 
     function label() {
@@ -252,8 +264,6 @@ export function createFilm({ world, sound, films, go, phone }) {
     /* Goes to a chapter: from its start and playing, or complete and still. */
     function show(i, play, { cut = true } = {}) {
         quiet();
-        held = false;
-        busyUntil = 0;
         current = i;
         running = play;
         revisit = !play;
@@ -266,34 +276,16 @@ export function createFilm({ world, sound, films, go, phone }) {
         startSound();
     }
 
-    /* One scroll, swipe or arrow key. False when there is no chapter that way, so the page moves on. */
-    function step(dir) {
-        if (!scene) return false;
-        const i = current + dir;
-        if (i < 0 || i >= scene.beats.length) return false;
-        through = false;
-        show(i, dir > 0 && !told.has(scene.beats[i].key));
-        return true;
-    }
-
-    /* Time passes. At the end of a chapter the next one follows, unless it has been told already. */
+    /* Time passes. At the end of a chapter the next one follows; the last one stays. */
     function advance(dt) {
         const heard = sound.time();
         let to = Math.min(heard === null ? t + dt : Math.max(heard, t), scene.length);
         if (to >= edge(current)) {
             const after = scene.beats[current + 1];
-            if (after && (through || !told.has(after.key))) {
-                if (performance.now() < busyUntil) {
-                    held = true;
-                    running = false;
-                    to = edge(current);
-                    quiet();
-                } else if (to >= after.at) current++;
-            } else {
-                running = false;
+            if (!after) {
+                running = false; // the music is left to run out by itself
                 to = edge(current);
-                if (after) quiet(); // at the very end the music is left to run out by itself
-            }
+            } else if (to >= after.at) current++;
         }
         t = to;
     }
@@ -334,11 +326,6 @@ export function createFilm({ world, sound, films, go, phone }) {
         const now = performance.now();
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
-        if (held && now >= busyUntil) {
-            held = false;
-            running = true;
-            startSound();
-        }
         if (running && !waiting && !building) advance(dt);
 
         const beat = scene.beats[current];
@@ -360,7 +347,7 @@ export function createFilm({ world, sound, films, go, phone }) {
             else chip.removeAttribute('aria-current');
             chip.lastElementChild.style.scale = `${i === current ? clamp(local / beat.length) : 0} 1`;
         });
-        const mode = running || held ? 'pause' : resting() ? 'replay' : 'play';
+        const mode = running ? 'pause' : resting() ? 'replay' : 'play';
         if (playButton.dataset.mode !== mode) {
             playButton.dataset.mode = mode;
             playButton.setAttribute('aria-label', MODES[mode]);
@@ -368,11 +355,11 @@ export function createFilm({ world, sound, films, go, phone }) {
 
         layer.dataset.shade = [beat.shade].flat().findLast((s) => local >= s.from)?.side ?? 'none';
         layer.classList.toggle('carded', local >= (beat.card ?? Infinity)); // the hint makes room
-        /* The hint appears once everything has been said. */
-        const hint = current < final ? 'Scroll for the next one' : scene.next;
-        if (next.textContent !== hint) next.textContent = hint;
-        layer.classList.toggle('told', !running || local >= beat.say.end);
-        layer.classList.toggle('done', !running && current === final && resting());
+        /* The way on is offered once the video has said everything, or whenever it is stopped. */
+        if (next.textContent !== scene.next) next.textContent = scene.next;
+        layer.classList.toggle('told', !running || (current === final && local >= beat.say.end));
+        /* Just finished, not merely come back to: then the card says to scroll on (on a phone it takes the tabs' place). */
+        layer.classList.toggle('done', !running && !revisit && current === final && resting());
         fade(now);
         return frameAt(aspect);
     }
@@ -383,7 +370,6 @@ export function createFilm({ world, sound, films, go, phone }) {
         key = null;
         scene = null;
         running = false;
-        held = false;
         touched = false;
         building = false;
         phone?.screen(null);
@@ -404,13 +390,11 @@ export function createFilm({ world, sound, films, go, phone }) {
     });
     playButton.addEventListener('click', () => {
         if (!scene) return;
-        if (running || held) {
+        if (running) {
             running = false;
-            held = false;
             quiet();
         } else if (resting()) {
-            through = true;
-            show(current, true);
+            show(current === scene.beats.length - 1 ? 0 : current, true); // at the end: the whole video again
         } else {
             running = true;
             touched = false;
@@ -420,37 +404,26 @@ export function createFilm({ world, sound, films, go, phone }) {
         }
     });
     chapters.addEventListener('click', (e) => {
-        const chip = e.target.closest('[data-chapter]');
-        if (!chip || !scene) return;
-        const i = Number(chip.dataset.chapter);
-        through = false;
-        show(i, !told.has(scene.beats[i].key) || (i === current && resting()));
+        const tab = e.target.closest('[data-chapter]');
+        if (tab && scene) show(Number(tab.dataset.chapter), true); // a tab plays from there on
     });
     words.addEventListener('click', (e) => {
         if (!scene) return;
-        const beat = scene.beats[current];
-        const answer = e.target.closest('[data-answer]');
-        if (answer) {
-            answers[beat.key] = answer.dataset.answer === 'yes' ? beat.info.name : false;
-            /* Kept in the order of the story, whichever was answered first. */
+        const check = e.target.closest('[data-check]');
+        if (check) {
+            const own = check.dataset.check;
+            answers[own] = answers[own] ? false : problems.find((b) => b.key === own).info.name;
+            /* Kept in the order of the story, whichever was ticked first. */
             saveShopProblems(Object.fromEntries(problems.filter((b) => b.key in answers).map((b) => [b.key, answers[b.key]])));
             paint();
-            busyUntil = performance.now() + 1200; // long enough to see the answer land
             return;
         }
         const fix = e.target.closest('[data-fix]');
         if (fix) {
-            fixing = { film: key, chapter: current, name: beat.info.name, at: fix.dataset.fix };
+            fixing = { film: key, chapter: current, name: fix.dataset.name, at: fix.dataset.fix };
             running = false;
             quiet(); // the link itself takes the page there
         }
-    });
-    /* A pointer moving over the buttons means somebody is about to use them. */
-    words.addEventListener('pointermove', (e) => {
-        if (fine && e.target.closest('.cap-acts')) busyUntil = performance.now() + 2500;
-    });
-    words.addEventListener('focusin', (e) => {
-        if (e.target.matches(':focus-visible')) busyUntil = performance.now() + 6000;
     });
     backButton?.addEventListener('click', () => {
         backButton.hidden = true;
@@ -470,7 +443,8 @@ export function createFilm({ world, sound, films, go, phone }) {
     return {
         has: (name) => scenes.has(name),
         playing: (name) => key === name,
-        /* `back`: the visitor came up from below, so they land on the last chapter, complete. */
+        /* `back`: the visitor came up from below. A video starts where the visitor has not been yet; one that
+           has been seen, or is come back to from below, shows the last part they saw, complete. */
         play(name, { back = false } = {}) {
             if (key === name) return;
             halt();
@@ -478,11 +452,13 @@ export function createFilm({ world, sound, films, go, phone }) {
             scene = scenes.get(name);
             current = 0;
             t = 0;
-            through = false;
             write();
             layer.classList.add('on');
             layer.classList.toggle('story', Boolean(scene.story));
             label();
+            const after = [...scenes.keys()][[...scenes.keys()].indexOf(name) + 1];
+            goNext.href = after ? `#stop-${after}` : document.getElementById('pricing') ? '#pricing' : '#demo';
+            goNext.querySelector('small').textContent = scene.next.replace(/^Scroll /, '');
             building = Boolean(scene.town) && !world.prepared;
             if (building) {
                 const mine = scene;
@@ -494,36 +470,40 @@ export function createFilm({ world, sound, films, go, phone }) {
                 });
             }
             const arrive = { cut: Boolean(scene.cut) };
-            if (asked?.film === name) show(asked.chapter, !told.has(scene.beats[asked.chapter].key), arrive);
-            else if (fixing?.film === name) show(fixing.chapter, false, arrive);
-            else if (back) show(scene.beats.length - 1, false, arrive);
-            else show(0, !told.has(scene.beats[0].key), arrive);
+            const unseen = scene.beats.findIndex((b) => !told.has(b.key));
+            const final = scene.beats.length - 1;
+            if (fixing?.film === name) show(fixing.chapter, false, arrive);
+            else if (asked?.film === name) show(asked.chapter, true, arrive);
+            else if (back) show(unseen > 0 ? unseen - 1 : final, false, arrive);
+            else if (unseen < 0) show(final, false, arrive);
+            else show(unseen, true, arrive);
             asked = null;
             if (fixing?.film === name) fixing = null;
             world.film(tick, arrive);
         },
-        /* A link to one chapter: shown at once if its film is on screen, otherwise when the page gets there. */
+        /* A link to one chapter: played at once if its video is on screen, otherwise when the page gets there. */
         ask(name, chapter) {
-            if (key === name) {
-                through = false;
-                show(chapter, !told.has(scene.beats[chapter].key));
-            } else asked = { film: name, chapter };
+            if (key === name) show(chapter, true);
+            else asked = { film: name, chapter };
         },
         /* The visitor has touched the phone: stop, and leave its screen to them. */
         hold() {
             if (!scene) return;
             touched = true;
             running = false;
-            held = false;
             quiet();
         },
-        /* "Watch it with sound" means from the top, even if it has been seen. */
+        /* Sound has just been switched on away from a video: one small pop says that it works. */
+        hello() {
+            const cue = { url: file('pop'), at: 0, volume: 0.5 };
+            sound.load([cue.url]).then(() => { if (!key) sound.play([cue]); }).catch(() => {});
+        },
+        /* "Watch how it works" means from the top, even if it has been seen. */
         fresh(name) {
             scenes.get(name)?.beats.forEach((b) => told.delete(b.key));
             fixing = null;
             if (key === name) show(0, true);
         },
-        step,
         /* Which point the page is on: the way back is offered where a fix link led. */
         at(stop) {
             if (!backButton) return;
