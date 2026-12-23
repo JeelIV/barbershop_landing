@@ -32,3 +32,7 @@ Thumbs.db
 # Photoreal render sources: downloaded assets and raw frames stay local
 /render/assets
 /render/out
+
+# Voice and sound tools: model downloads and raw takes stay local
+/tools/audio/node_modules
+/tools/audio/out

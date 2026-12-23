@@ -38,7 +38,7 @@
                     <button type="button" data-pick="first" aria-pressed="false">First available</button>
                     @foreach (array_keys($busy) as $who)<button type="button" data-pick="{{ $who }}" aria-pressed="false">{{ $who }}</button>@endforeach
                 </div>
-                <p class="fine">Open times today with <span data-bind="barber">Sam</span></p>
+                <p class="fine">Open times tomorrow with <span data-bind="barber">Sam</span></p>
                 <div class="slots" data-at="time">
                     @foreach ($slots as $slot)<button type="button" data-time="{{ $slot }}" aria-pressed="false">{{ $slot }}</button>@endforeach
                 </div>
@@ -54,7 +54,7 @@
                     </div>
                     <dl>
                         <div><dt><span data-bind="service">Skin fade</span> with <span data-bind="barber">Sam</span></dt><dd>$<span data-bind="price">35</span>.00</dd></div>
-                        <div><dt>Today</dt><dd data-bind="time">2:30 PM</dd></div>
+                        <div><dt>Tomorrow</dt><dd data-bind="time">2:30 PM</dd></div>
                         <div><dt>Tax <small>({{ $taxLabel }})</small></dt><dd>$<span data-bind="tax">2.80</span></dd></div>
                         <div class="total"><dt>Total</dt><dd>$<span data-bind="bookTotal">37.80</span></dd></div>
                     </dl>
@@ -65,7 +65,7 @@
                     <p class="web-title">Booking received</p>
                     <div class="code" data-at="booked"><small>Your tracking code</small><b>BK-4821</b></div>
                     <ol class="track"><li class="on">Booking received</li><li>Confirmed</li><li>Completed</li></ol>
-                    <p class="fine"><x-svg name="envelope-simple"/> Details sent by email</p>
+                    <p class="fine">Keep this code to track it</p>
                 </div>
             </div>
         </div>
@@ -216,9 +216,34 @@
     </div>
 
     {{-- Roles and permissions --}}
+    {{-- The owner, signed in: the admin panel on a computer and the same shop in the app. --}}
     <div class="device pane" data-device="owner">
         <div class="browser owner">
             <div class="browser-bar"><i></i><i></i><i></i><span><b data-bind="domain">yourbarbershop.com</b>/admin</span></div>
+            <div class="owner-view" data-view="login">
+                <div class="login-card">
+                    <b data-bind="shop">Your Barbershop</b>
+                    <small>Sign in to access your Admin Dashboard.</small>
+                    <label>Email<span>owner@<span data-bind="domain">yourbarbershop.com</span></span></label>
+                    <label>Password<span>••••••••</span></label>
+                    <button type="button" data-login>Login</button>
+                </div>
+            </div>
+            <div class="owner-view on" data-view="reports">
+                <p class="pos-title">Reports<small>Today · sample data</small></p>
+                <div class="kpis">
+                    <div data-at="money"><small>Total Revenue</small><b>$<span data-bind="today">447</span></b></div>
+                    <div><small>Total Appointment</small><b>12</b></div>
+                    <div><small>Total Tips</small><b>$<span data-bind="tips">63.25</span></b></div>
+                </div>
+                <div class="by-barber">
+                    <p class="by-title">Revenue by barber</p>
+                    @foreach (['Sam' => 215, 'Alex' => 146, 'Riley' => 86] as $who => $made)
+                        <p><span><i class="face">{{ $who[0] }}</i>{{ $who }}</span><em>$<span data-earn="{{ $who }}">{{ $made }}</span></em></p>
+                    @endforeach
+                </div>
+            </div>
+            <div class="owner-view" data-view="perms">
             <div class="perm-grid">
                 <div>
                     <p class="pos-title">Role: Barber<small>What this role can open</small></p>
@@ -231,6 +256,27 @@
                     <span><x-svg name="calendar-blank"/> Calendar</span>
                     <span><x-svg name="ticket"/> Appointments</span>
                     <span data-perm-item><x-svg name="chart-bar"/> Reports</span>
+                </div>
+            </div>
+            </div>
+        </div>
+        <div class="owner-phone">
+            <div class="op-screen">
+                <p class="op-hello">Good evening<small data-bind="shop">Your Barbershop</small></p>
+                <div class="money-card">
+                    <small>Total Revenue</small>
+                    <b data-amount>••••</b>
+                    <button type="button" data-show aria-pressed="false">Show amount</button>
+                    <span>Tips Received <em data-amount-tips>••••</em></span>
+                </div>
+                <p class="op-title">Today, by barber</p>
+                @foreach (['Sam' => 215, 'Alex' => 146, 'Riley' => 86] as $who => $made)
+                    <p class="op-row"><span><i class="face">{{ $who[0] }}</i>{{ $who }}</span><em data-op-earn="{{ $who }}">••••</em></p>
+                @endforeach
+                <div class="op-tabs" aria-hidden="true">
+                    @foreach (['house' => 'Home', 'ticket' => 'Bookings', 'calendar-blank' => 'Calendar', 'dots-three' => 'More'] as $icon => $label)
+                        <span @class(['on' => $icon === 'house'])><x-svg :name="$icon"/>{{ $label }}</span>
+                    @endforeach
                 </div>
             </div>
         </div>

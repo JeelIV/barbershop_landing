@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "voice": "node voice.mjs", "sfx": "node sfx.mjs" },
+  "dependencies": { "kokoro-js": "^1.2.1" }
+}

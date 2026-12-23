@@ -5,7 +5,7 @@ import { createSteps } from './steps.js';
 
 const DEVICE = {
     site: 'phone', time: 'phone', booked: 'phone',
-    calendar: 'desk', confirm: 'desk', unlock: 'app', next: 'app', done: 'app', total: 'pos', invoice: 'pos', perms: 'owner',
+    calendar: 'desk', confirm: 'desk', unlock: 'app', next: 'app', done: 'app', total: 'pos', invoice: 'pos', money: 'owner', perms: 'owner',
 };
 /* Here the device sits to one side, so the shop behind it stays visible. */
 const SIDE = new Set(['done', 'total', 'invoice']);
@@ -16,10 +16,10 @@ const narrow = () => innerWidth < 900 && innerHeight >= innerWidth;
 
 export function createStory({ move, aim }) {
     const journey = $('[data-journey]');
-    const stops = journey ? $$('[data-stop]', journey) : [];
+    let stops = journey ? $$('[data-stop]', journey) : [];
     if (!stops.length) return null;
 
-    const keys = stops.map((s) => s.dataset.stop);
+    let keys = stops.map((s) => s.dataset.stop);
     const stage = $('[data-stage]');
     const devices = $$('[data-device]', stage);
     const leader = $('[data-leader]');
@@ -31,6 +31,13 @@ export function createStory({ move, aim }) {
     const root = document.body;
 
     let world = null;
+    let film = null;     // plays some stops like a video
+    let leaving = null;  // the point being cut to while a film fades out
+    let pinned = null;   // the camera waits on this point until the page has arrived
+    let heading = 1;     // ... and which way the page was going
+    let origin = 0;      // ... and the point it was leaving, in case it turns back
+    let upwards = false; // the current point was reached by going back to it
+    let jumping = false; // the current point was asked for by name
     let holds = [];
     let end = 0;
     let u = 0;
@@ -40,6 +47,10 @@ export function createStory({ move, aim }) {
     let pointed = null;  // the element on a screen that the label talks about
 
     const screens = initScreens(stage, { goTo });
+    const filmLayer = $('[data-film]');
+    const inside = new Map(); // points that are now a part of a film: where to find each one
+    let shown = null;         // what the film has on a screen, if it has one up
+    let shownOn = null;       // ... and which screen
 
     /* ---- Where each stop begins and ends on the page ---- */
     function measure() {
@@ -67,6 +78,7 @@ export function createStory({ move, aim }) {
     function layout() {
         const d = currentDevice();
         if (!d) return;
+        if (shown) return filmLayout(d);
         if (narrow()) return sheet(d);
         const key = keys[active];
         const vw = innerWidth;
@@ -106,11 +118,80 @@ export function createStory({ move, aim }) {
         root.style.setProperty('--sheet', `${Math.floor(h * fit)}px`);
     }
 
+    /* While a video has a screen up: beside the words, or above them on an upright phone. */
+    function filmLayout(d) {
+        const vw = innerWidth;
+        const vh = innerHeight;
+        const pane = !d.classList.contains('handset');
+        if (!narrow()) {
+            const short = vh < 560;
+            const w = pane ? clamp(vw * 0.48, 540, 700) : short ? 340 : 318;
+            const h = pane ? (short ? 420 : 500) : short ? 450 : 648;
+            const top = short ? 8 : 128; // under the bar with the parts
+            const room = vh - top - (short ? 8 : vh < 760 ? 16 : 88); // a low window gives up the menu below
+            /* A wide screen may take everything the words leave free; a phone never needs that much. */
+            const words = short ? vw * 0.46 : vw * 0.055 + Math.min(vw * 0.38, 560);
+            const fit = Math.min(1, room / h, (pane ? vw - words - 32 : vw * 0.4) / w);
+            const cx = Math.min(vw * (pane ? 0.72 : short ? 0.68 : 0.69), vw - (w * fit) / 2 - 16);
+            Object.assign(d.style, { width: `${w}px`, height: `${h}px`, left: `${cx - w / 2}px`, top: `${top + room / 2 - h / 2}px` });
+            d.style.setProperty('--fit', fit);
+            return;
+        }
+        const width = Math.min(vw - (pane ? 20 : 28), pane ? 440 : 360);
+        Object.assign(d.style, { width: `${width}px`, height: 'auto' });
+        const cap = $('.beat.on .cap', filmLayer);
+        const back = $('[data-film-back]');
+        const top = back && !back.hidden ? 132 : vh < 700 ? 74 : 86;
+        const room = (cap ? cap.getBoundingClientRect().top : vh * 0.66) - 8 - top;
+        const h = d.offsetHeight;
+        const fit = Math.min((vw - 20) / width, 1.45, room / h); // on a tablet it may be drawn larger
+        Object.assign(d.style, { height: `${h}px`, left: `${(vw - width) / 2}px`, top: `${top + (room - h) / 2}px` });
+        d.style.setProperty('--fit', fit);
+    }
+
+    /* The screens as a film drives them: the customer's phone unless it names another. null: no screen just now. */
+    const filmPhone = {
+        screen(state) {
+            if (!state || leaving !== null || !film?.playing(keys[active])) return letGo();
+            const name = state.device ?? 'phone';
+            const first = shownOn !== name;
+            /* Anything that changes how tall the screen is. */
+            const signature = [name, state.name, state.view, state.sent, state.made, state.pop, state.locked, state.phone].join();
+            const moved = shown !== signature;
+            shown = signature;
+            screens.film(name, state);
+            if (first) {
+                shownOn = name;
+                stage.classList.add('filming');
+                root.classList.add('phoned');
+                root.classList.toggle('paned', name === 'desk' || name === 'pos' || name === 'owner'); // a wide screen
+                setDevice(name, undefined, state.from);
+            } else if (moved) layout();
+        },
+        /* The visitor has tapped it. */
+        take() {
+            if (!shown) return;
+            film.hold();
+            screens.release();
+            layout();
+        },
+    };
+
+    function letGo() {
+        if (!shown) return;
+        shown = shownOn = null;
+        screens.release();
+        stage.classList.remove('filming');
+        root.classList.remove('phoned', 'paned');
+        /* A point that is a film shows no screen of its own. */
+        const key = keys[active];
+        setDevice(film?.has(key) ? null : DEVICE[key], key);
+    }
+
     /* The screen grows out of the thing in the shop that it belongs to. */
-    function zoomIn(d) {
-        const station = world?.stop(active);
-        if (calm || !station?.anchor) return;
-        const from = world.project(station.anchor);
+    function zoomIn(d, anchor = world?.stop(active)?.anchor) {
+        if (calm || !world || !anchor) return;
+        const from = world.project(anchor);
         const x = parseFloat(d.style.left) + parseFloat(d.style.width) / 2;
         const y = parseFloat(d.style.top) + parseFloat(d.style.height) / 2;
         d.animate([
@@ -119,7 +200,7 @@ export function createStory({ move, aim }) {
         ], { duration: 720, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
     }
 
-    function setDevice(name, key) {
+    function setDevice(name, key, anchor) {
         let entering = null;
         devices.forEach((d) => {
             const on = d.dataset.device === name;
@@ -129,13 +210,14 @@ export function createStory({ move, aim }) {
         });
         stage.classList.toggle('on', Boolean(name));
         stage.classList.toggle('side', SIDE.has(key));
-        root.classList.toggle('staged', Boolean(name));
+        root.classList.toggle('staged', Boolean(name) && !shown);
         layout();
         if (entering) {
             deviceAt = performance.now();
-            zoomIn(entering);
+            zoomIn(entering, anchor);
         }
-        world?.setThrottle(name && narrow() ? 2 : 1);
+        /* A video draws every frame; a screen over a still shop can draw half as often. */
+        world?.setThrottle(name && !shown && narrow() ? 2 : 1);
     }
 
     /* The booking leaves the customer's phone and lands on the shop's calendar. */
@@ -157,8 +239,12 @@ export function createStory({ move, aim }) {
 
     function setActive(i) {
         const before = keys[active];
+        /* The booking was made on the phone just left, or in the video that ends with it. */
         const phoneRect = before === 'booked' ? currentDevice()?.getBoundingClientRect() : null;
+        const sent = before !== undefined && before === inside.get('booked')?.stop;
         stops[active]?.classList.remove('on', 'show');
+        upwards = !jumping && active === i + 1;
+        jumping = false;
         active = i;
         const key = keys[i];
         const stop = stops[i];
@@ -168,10 +254,13 @@ export function createStory({ move, aim }) {
         box = null;
         point(null);
         hideMarks();
-        screens.enter(key);
-        setDevice(DEVICE[key], key);
+        const filmed = Boolean(film?.has(key));
+        if (!filmed) screens.enter(key);
+        setDevice(filmed ? null : DEVICE[key], key);
         links.forEach((a) => (a.dataset.parts.split(' ').includes(stop.dataset.part) ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
-        if (key === 'calendar' && phoneRect) deliver({ x: phoneRect.left + phoneRect.width / 2, y: phoneRect.top + phoneRect.height / 2 });
+        if (!filmed && key === 'calendar' && phoneRect) deliver({ x: phoneRect.left + phoneRect.width / 2, y: phoneRect.top + phoneRect.height / 2 });
+        else if (!filmed && key === 'calendar' && sent) deliver({ x: innerWidth * (narrow() ? 0.5 : 0.62), y: innerHeight * 0.45 });
+        film?.at(key);
         setTimeout(frame, 600);
     }
 
@@ -297,16 +386,48 @@ export function createStory({ move, aim }) {
         }
     }
 
+    /* A film is left through black, so the camera never drags through a wall on its way to the next point. */
+    function cutAway(to) {
+        leaving = to;
+        origin = active;
+        heading = Math.sign(to - active) || 1;
+        const dark = curtain.classList.contains('on');
+        curtain.classList.add('on');
+        setTimeout(() => {
+            film.stop({ cut: true });
+            pinned = leaving;
+            world?.to(pinned, { jump: true });
+            leaving = null;
+            onScroll();
+            setTimeout(() => curtain.classList.remove('on'), 140);
+        }, dark ? 0 : 210);
+    }
+
     /* Show the label only once the page and the camera have both come to rest. */
     function frame() {
         const stop = stops[active];
-        if (!stop) return;
+        if (!stop || leaving !== null) return;
         const key = keys[active];
         const resting = Math.abs(u - active) < 0.06;
         const settled = !world || calm || Math.abs(world.at - active) < 0.14;
-        const ready = !DEVICE[key] || performance.now() - deviceAt > 560;
+        /* A film brings its screens up when it likes: that says nothing about having arrived. */
+        const ready = film?.has(key) || !DEVICE[key] || performance.now() - deviceAt > 560;
         const show = !root.classList.contains('past-journey') && resting && settled && ready;
         if (stop.classList.contains('show') !== show) stop.classList.toggle('show', show);
+        if (film?.has(key)) {
+            stop.classList.add('filmed');
+            if (show) film.play(key, { back: upwards });
+            else if (root.classList.contains('past-journey')) {
+                film.stop();
+                upwards = true; // from down there the only way back is up: the last part, complete
+            }
+            if (film.playing(key)) {
+                box = null;
+                hideMarks();
+                film.sync();
+                return;
+            }
+        } else film?.stop();
         if (!show) {
             box = null;
             hideMarks();
@@ -317,24 +438,36 @@ export function createStory({ move, aim }) {
 
     function onScroll() {
         u = positionAt(scrollY);
+        const past = scrollY > end - innerHeight * 0.55;
+        /* A small nudge of the page does not end a film; leaving the point does. */
+        if (leaving === null && !past && film?.playing(keys[active]) && Math.abs(u - active) > 0.25) {
+            cutAway(Math.abs(u - active) > 1.1 ? Math.round(u) : clamp(active + Math.sign(u - active), 0, stops.length - 1));
+        }
         const i = Math.round(u);
         if (i !== active) setActive(i);
-        const past = scrollY > end - innerHeight * 0.55;
         root.classList.toggle('past-journey', past);
         if (scrollY > end) world?.pause();
         else world?.resume();
-        world?.to(u);
+        /* Let go once the page is there, has gone on past it, turned back, or is far off: never leave the camera behind. */
+        if (pinned !== null && (Math.abs(u - pinned) < 0.05 || Math.abs(u - origin) < 0.05 || (u - pinned) * heading > 0.05 || Math.abs(u - pinned) > 1.1)) pinned = null;
+        if (leaving === null) world?.to(pinned ?? u);
         frame();
     }
 
     /* ---- Moving through the story ---- */
     const steps = createSteps({
-        count: stops.length,
+        count: () => stops.length,
         rest,
         end: () => end,
         position: () => positionAt(scrollY),
         move,
         aim,
+        /* While a film is on screen, a gesture moves through its chapters before it leaves the point. */
+        inner: (dir) => leaving === null
+            && Boolean(film?.playing(keys[active]))
+            && !root.classList.contains('past-journey')
+            && Math.abs(positionAt(scrollY) - active) < 0.25
+            && film.step(dir),
     });
 
     /* A near point is glided to; a far one is reached behind a short curtain. */
@@ -352,20 +485,94 @@ export function createStory({ move, aim }) {
         }, 220);
     }
 
+    /* Stops that are told as one film become one stop: one scroll, one video.
+       Their words stay in the page, inside that stop, for screen readers and search engines. */
+    function regroup(films) {
+        const past = root.classList.contains('past-journey');
+        const below = $('[data-after]');
+        const belowTop = below?.getBoundingClientRect().top;
+        const here = keys[active];
+        const made = [];
+        for (const { beats, next, cut, town, arrive, story } of films) {
+            const present = beats.map((k) => stops.find((s) => s.dataset.stop === k)).filter(Boolean);
+            if (!present.length) continue;
+            const [first, ...others] = present;
+            present.forEach((s, chapter) => inside.set(s.dataset.stop, { stop: first.dataset.stop, chapter }));
+            /* Where a problem's answer is shown, if that point is on this page. */
+            const fixOf = (s) => (stops.some((x) => x.dataset.stop === s.dataset.fix) ? s.dataset.fix : '');
+            made.push({
+                key: first.dataset.stop,
+                next, cut, town, arrive, story,
+                doors: present.map((s) => $('.doors', s)).find(Boolean),
+                beats: present.map((s) => {
+                    const title = $('h2', s)?.textContent.trim() ?? '';
+                    return {
+                        key: s.dataset.stop,
+                        title,
+                        name: s.dataset.name ?? '',
+                        body: $('.say', s)?.textContent.trim() ?? '',
+                        when: $('.when', s)?.textContent.trim() ?? '',
+                        tag: ($('.tag-text', s) ?? $('.tag-line', s))?.textContent.trim() ?? '',
+                        fixes: s.dataset.fixes ?? '',
+                        fix: fixOf(s),
+                        fixLabel: s.dataset.fixLabel ?? '',
+                        fine: $('.fine', s)?.textContent.trim() ?? '',
+                        cta: $('.btn-brass', s)?.textContent.trim() ?? '',
+                    };
+                }),
+            });
+            for (const other of others) {
+                first.append($('.note', other));
+                other.remove();
+            }
+            first.classList.add('filmed');
+        }
+        stops.forEach((s) => s.classList.remove('on', 'show'));
+        stops = $$('[data-stop]', journey);
+        stops.at(-1).classList.add('last'); // a film at the very end needs room to rest before the page goes on
+        keys = stops.map((s) => s.dataset.stop);
+        active = -1;
+        measure();
+        /* Whoever had already scrolled stays on the same part of the story. */
+        if (past) {
+            if (below) requestAnimationFrame(() => scrollBy({ top: below.getBoundingClientRect().top - belowTop, behavior: 'instant' }));
+        } else {
+            const now = keys.indexOf(made.find((f) => f.beats.some((b) => b.key === here))?.key ?? here);
+            if (now > 0) move(rest(now));
+        }
+        return made;
+    }
+
     function goTo(key) {
-        const i = keys.indexOf(key);
+        const part = inside.get(key); // a point that is a part of a film is reached through that film
+        const i = keys.indexOf(part ? part.stop : key);
         if (i < 0) return;
+        /* A film's first part is where it opens anyway, unless somebody is coming back to the one they left. */
+        if (part && (part.chapter > 0 || film?.playing(part.stop))) film?.ask(part.stop, part.chapter);
+        jumping = i !== active;
+        upwards = false;
+        /* Already standing on that film: only the part changes. */
+        if (part && i === active && film?.playing(part.stop)) return;
         travel(rest(i));
     }
 
     document.addEventListener('click', (e) => {
         const link = e.target.closest('a[href^="#"]');
         const id = link?.getAttribute('href').slice(1);
-        const target = id && document.getElementById(id);
-        if (!target || id === 'main') return;
+        if (!id || id === 'main') return;
+        const part = id.startsWith('stop-') ? id.slice(5) : '';
+        const target = document.getElementById(id);
+        if (!target && !inside.has(part)) return;
         e.preventDefault();
-        if (target.dataset.stop) goTo(target.dataset.stop);
+        if (inside.has(part)) goTo(part);
+        else if (target.dataset.stop) goTo(target.dataset.stop);
         else travel(target.getBoundingClientRect().top + scrollY);
+    });
+    /* Tapping a screen in the middle of a video stops the video: the screen is the visitor's. */
+    devices.forEach((d) => {
+        /* A click, not a touch or a focus: those come before the tap is over, and the screen must not move under the finger. */
+        d.addEventListener('click', () => filmPhone.take(), true);
+        d.addEventListener('focusin', (e) => { if (e.target.matches('input')) filmPhone.take(); });
     });
     /* Keyboard users who reach a hidden stop are taken to it. */
     journey.addEventListener('focusin', (e) => {
@@ -399,8 +606,16 @@ export function createStory({ move, aim }) {
     document.fonts.ready.then(() => { measure(); layout(); box = null; onScroll(); });
 
     return {
-        keys,
+        phone: filmPhone,
+        get keys() { return keys; },
+        regroup,
         frame,
+        goTo,
+        attachFilm(next) {
+            film = next;
+            if (film.has(keys[active])) setDevice(null, keys[active]); // its screen comes up when the film says
+            frame();
+        },
         attach(next) {
             world = next;
             measure();

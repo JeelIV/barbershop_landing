@@ -36,10 +36,24 @@ it('says what is sold on the first screen and never names the first client', fun
 
 it('tells six problems, then the same day solved, and leaves out follow-up emails', function () {
     $this->get('/')->assertSeeInOrder([
-        'Your phone rings. Your hands are busy.', 'Problem 6 of 6', 'What do missed bookings cost you?', 'one system for the whole shop.',
-        'Booked. You never touched the phone.', 'Confirm it with one tap.', 'Cut finished? One tap.', 'Invoice made, money recorded.',
-        'Your barbers see only what you allow.', 'Nothing missed.', 'Same day, two ways to run it.',
+        'The phone rings while you’re cutting.', 'Problem 6 of 6', 'one system for the whole shop.',
+        'It’s 9 PM, and your shop is closed.', 'A name and a phone number, and it’s sent.', 'Confirm it with one tap.', 'Cut finished? One tap.', 'Invoice made, money recorded.',
+        'Your barbers see only what you allow.', 'Nothing missed.', 'What do missed bookings cost you?', 'Same day, two ways to run it.',
     ], false)->assertDontSee('Follow-up')->assertDontSee('follow-up');
+});
+
+it('says which problem each of the customer’s screens fixes, and only while that problem is told', function () {
+    $this->get('/')->assertSee('This fixes: Missed calls.')->assertSee('This fixes: Double booking.')->assertSee('This fixes: After hours.');
+
+    Section::where('key', 'ring')->first()->update(['visible' => false]);
+
+    $this->get('/')->assertDontSee('This fixes: Missed calls.')->assertSee('And your phone never rang.');
+});
+
+it('shows the owner the day’s money signed in, on the computer and on the phone', function () {
+    $this->get('/')->assertSee('Sign in to access your Admin Dashboard.')->assertSee('On your computer or your phone:')
+        ->assertSee('Total Revenue')->assertSee('class="owner-phone"', false)
+        ->assertSee('This fixes: Walk-ins.')->assertSee('This fixes: Closing time.')->assertSee('This fixes: Payday.');
 });
 
 it('keeps the problem count and the before and after table in step with the admin', function () {

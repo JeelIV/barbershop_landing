@@ -79,6 +79,10 @@ export function initScreens(stage, { goTo }) {
         render();
     }));
     $$('[data-go]', phone).forEach((b) => b.addEventListener('click', () => goTo(b.dataset.go)));
+    /* Once the visitor has picked something themself, the video leaves their booking alone. */
+    let chosen = false;
+    phone.addEventListener('click', (e) => { if (e.target.closest('[data-service], [data-pick], .slots [data-time]')) chosen = true; });
+    $('[data-client]', phone).addEventListener('input', () => { chosen = true; });
     $('[data-client]', phone).addEventListener('input', (e) => {
         state.client = e.target.value.trim() || 'Jordan';
         render();
@@ -92,6 +96,127 @@ export function initScreens(stage, { goTo }) {
             field.textContent = '\u00a0';
             [...text].forEach((_, i) => timers.push(setTimeout(() => { field.textContent = text.slice(0, i + 1); }, 250 + row * 520 + i * 26)));
         });
+    }
+
+    /* ---- The videos work these screens too: what is on one at this moment of a film ---- */
+    const nameField = $('[data-client]', phone);
+    const numberField = $('[data-type]', phone);
+    const slots = $('.slots', phone);
+    const mark = (nodes, name, on) => nodes.forEach((n) => n.classList.toggle(name, Boolean(on)));
+    const typed = (text, share) => text.slice(0, Math.round(text.length * share));
+
+    /* Marks that belong to the video only, and come off when the visitor takes the screen. */
+    const MARKS = ['glow', 'tapping', 'unpicked', 'falling', 'all', 'gold', 'ping', 'offering', 'away'];
+    function unmark() {
+        $$(MARKS.map((m) => `.${m}`).join(), stage).forEach((n) => n.classList.remove(...MARKS));
+        $('[data-pop]', desk).classList.remove('quiet');
+    }
+
+    function filmPhone(st) {
+        show(phone, 'data-screen', st.name);
+        if (st.name === 'site') {
+            const view = $('[data-screen="site"]', phone);
+            mark($$('.web-head b', phone), 'glow', st.glow === 'name');
+            mark($$('.row b', view), 'glow', st.glow === 'services');
+            mark($$('.row em', view), 'glow', st.glow === 'prices');
+            mark($$('.web-hero button', view), 'tapping', st.tap === 'book');
+        }
+        if (st.name === 'time') {
+            const barber = chosen ? picked : state.barber;
+            if (!chosen && picked !== barber) { picked = barber; render(); }
+            const parts = [$('.svc', phone), $('.chips', phone), slots];
+            parts.forEach((part, i) => part.classList.toggle('unpicked', !chosen && st.picked <= i));
+            slots.classList.toggle('all', st.taken !== 'gone');
+            slots.classList.toggle('gold', st.gold);
+            mark($$('button', slots), 'falling', st.taken === 'falling');
+            const where = { service: '.svc', barber: '.chips', time: '.slots' }[st.tap];
+            const tapped = where && $(`${where} [aria-pressed="true"]`, phone);
+            $$('[data-screen="time"] button', phone).forEach((b) => b.classList.toggle('tapping', b === tapped));
+        }
+        if (st.name === 'booked') {
+            if (!chosen) nameField.value = typed(state.client, st.typedName);
+            numberField.textContent = typed(numberField.dataset.type, st.typedNumber) || '\u00a0';
+            mark($$('[data-submit]', phone), 'tapping', st.tap === 'send');
+            setSent(st.sent);
+        }
+    }
+
+    /* Somebody who came in off the street, written into a free time with one tap. */
+    const walkIn = document.createElement('div');
+    walkIn.className = 'block walkin';
+    walkIn.innerHTML = '<b>Walk-in</b><small>Haircut</small>';
+    const spot = () => [['Riley', '1:45 PM'], ['Alex', '2:30 PM']]
+        .map(([who, at]) => cells.find((c) => c.dataset.barber === who && c.dataset.time === at))
+        .find((c) => c && !c.contains(mine));
+
+    function filmDesk(st) {
+        picking(false);
+        mine.classList.toggle('away', !st.landed);
+        mine.classList.toggle('landing', st.landed);
+        if (confirmed !== Boolean(st.ok)) setConfirmed(Boolean(st.ok));
+        $('[data-pop]', desk).classList.toggle('quiet', !st.pop);
+        mark($$('.cal-who', desk), 'glow', st.heads);
+        cal.classList.toggle('offering', Boolean(st.gaps));
+        const cell = spot();
+        if (st.walkin && walkIn.parentElement !== cell) cell.append(walkIn);
+        else if (!st.walkin) walkIn.remove();
+        cells.forEach((c) => c.classList.toggle('tapping', st.tap === 'walkin' && c === cell));
+        $('[data-confirm]', desk).classList.toggle('tapping', st.tap === 'confirm');
+    }
+
+    function filmApp(st) {
+        lock.classList.toggle('open', !st.locked);
+        if (!$(`[data-view="${st.view}"]`, app).classList.contains('on')) view(st.view);
+        $('[data-unlock]', app).classList.toggle('tapping', st.tap === 'finger');
+        $('.next-card', app).classList.toggle('ping', Boolean(st.ping));
+        const button = $('[data-complete]', app);
+        if (button.classList.contains('ok') !== Boolean(st.done)) setComplete(Boolean(st.done));
+        button.classList.toggle('tapping', st.tap === 'complete');
+    }
+
+    function filmPos(st) {
+        show(pos, 'data-screen', st.view);
+        const method = st.view === 'invoice' ? 'Cash' : state.method;
+        if (state.pomade !== st.pomade || state.tipPct !== st.tip || state.method !== method) {
+            Object.assign(state, { pomade: st.pomade, tipPct: st.tip, method });
+            render();
+        }
+        $('[data-pomade]', pos).classList.toggle('tapping', st.tap === 'pomade');
+        $$('[data-tip]', pos).forEach((b) => b.classList.toggle('tapping', st.tap === 'tip' && Number(b.dataset.tip) === st.tip));
+        $('.total', $('[data-screen="total"]', pos)).classList.toggle('ping', Boolean(st.summed));
+        if (st.view !== 'invoice') return;
+        const paid = $('[data-method="Cash"]', pos);
+        paid.parentElement.classList.toggle('unpicked', !st.method);
+        paid.classList.toggle('tapping', st.tap === 'method');
+        $('[data-create]', pos).classList.toggle('tapping', st.tap === 'create');
+        if (receipt.classList.contains('on') !== st.made) setReceipt(st.made);
+        $('.r-actions', receipt).classList.toggle('ping', Boolean(st.send));
+    }
+
+    function filmOwner(st) {
+        ownerView(st.view);
+        owner.classList.toggle('with-phone', Boolean(st.phone));
+        $('[data-login]', owner).classList.toggle('tapping', st.tap === 'login');
+        $('[data-show]', owner).classList.toggle('tapping', st.tap === 'show');
+        if (amounts !== Boolean(st.shown)) showAmounts(Boolean(st.shown));
+        if (st.view !== 'perms') return;
+        if (perm.getAttribute('aria-checked') !== String(st.reports)) allow(st.reports);
+        perm.classList.toggle('tapping', st.tap === 'perm');
+    }
+
+    const played = { phone: filmPhone, desk: filmDesk, app: filmApp, pos: filmPos, owner: filmOwner };
+    function film(device, st) {
+        timers.forEach(clearTimeout);
+        timers = [];
+        played[device](st);
+    }
+
+    /* The video is over, or the visitor has it now: everything reads as a finished screen. */
+    function release() {
+        unmark();
+        $('[data-pop]', desk).classList.remove('quiet'); // the visitor's desk has its buttons
+        if (!chosen) nameField.value = state.client;
+        numberField.textContent = numberField.dataset.type;
     }
 
     /* ---- The barber's app ---- */
@@ -123,6 +248,25 @@ export function initScreens(stage, { goTo }) {
     $('[data-pomade]', pos).addEventListener('click', () => { state.pomade = !state.pomade; render(); });
     $('[data-create]', pos).addEventListener('click', () => setReceipt(true));
 
+    /* ---- The owner: signed in on the computer and on the phone ---- */
+    const ownerView = (name) => show(owner, 'data-view', name);
+    const figures = { today: 447, tips: '63.25', Sam: 215, Alex: 146, Riley: 86 };
+    let amounts = false;
+    function showAmounts(on) {
+        amounts = on;
+        const money = (value) => (on ? `$${value}` : '••••'); // the app hides money until it is asked for
+        $('[data-amount]', owner).textContent = money(figures.today);
+        $('[data-amount-tips]', owner).textContent = money(figures.tips);
+        $$('[data-op-earn]', owner).forEach((el) => { el.textContent = money(figures[el.dataset.opEarn]); });
+        const button = $('[data-show]', owner);
+        button.textContent = on ? 'Hide amount' : 'Show amount';
+        button.setAttribute('aria-pressed', on);
+    }
+    /* An upright phone has room for one at a time: signing in shows the computer's reports, not the app over them. */
+    const upright = matchMedia('(max-width: 899px) and (orientation: portrait)');
+    $('[data-login]', owner).addEventListener('click', () => { ownerView('reports'); owner.classList.toggle('with-phone', !upright.matches); });
+    $('[data-show]', owner).addEventListener('click', () => showAmounts(!amounts));
+
     /* ---- Permissions ---- */
     const perm = $('[data-perm]', owner);
     function allow(value) {
@@ -131,7 +275,11 @@ export function initScreens(stage, { goTo }) {
     }
     perm.addEventListener('click', () => allow(perm.getAttribute('aria-checked') !== 'true'));
 
-    onRender(() => {
+    onRender((values) => {
+        const made = { Sam: 180, Alex: 146, Riley: 86, [values.barber]: values.earn };
+        Object.assign(figures, { today: values.today, tips: values.tips, ...made });
+        $$('[data-earn]', owner).forEach((el) => { el.textContent = made[el.dataset.earn]; });
+        showAmounts(amounts);
         const cell = cells.find((c) => c.dataset.barber === state.barber && c.dataset.time === state.time);
         if (cell && mine.parentElement !== cell) cell.append(mine);
         $$('.slots [data-time]', phone).forEach((b) => {
@@ -164,11 +312,14 @@ export function initScreens(stage, { goTo }) {
             later(1900, () => { state.tipPct = 15; render(); });
         },
         invoice: () => { setReceipt(false); later(1500, () => setReceipt(true)); },
-        perms: () => { allow(true); later(1700, () => allow(false)); },
+        money: () => { ownerView('reports'); owner.classList.add('with-phone'); showAmounts(true); },
+        perms: () => { ownerView('perms'); owner.classList.remove('with-phone'); allow(true); later(1700, () => allow(false)); },
     };
     const views = { phone, pos };
 
     return {
+        film,
+        release,
         enter(key) {
             timers.forEach(clearTimeout);
             timers = [];

@@ -37,7 +37,7 @@
             $doors[] = $jump + ['product' => $products[$jump['label']][0], 'line' => $products[$jump['label']][1]];
         }
     }
-    $problemKeys = array_values(array_column(array_filter($journey, fn ($s) => $s['part'] === 'problems' && $s['key'] !== 'math'), 'key'));
+    $problemKeys = array_values(array_column(array_filter($journey, fn ($s) => $s['part'] === 'problems'), 'key'));
     $share = $settings['share_image'] ? asset('storage/'.$settings['share_image']) : null;
     $schema = [
         '@context' => 'https://schema.org',
@@ -89,6 +89,7 @@
         @if ($journey)
             <div class="spot" data-spot-light aria-hidden="true"></div>
             @include('journey.stage')
+            @include('journey.film')
             <svg class="leader" data-leader aria-hidden="true"><path/><circle class="halo" r="11"/><circle class="dot" r="4.5"/></svg>
             @include('journey.jump')
             <div class="curtain" data-curtain aria-hidden="true"></div>

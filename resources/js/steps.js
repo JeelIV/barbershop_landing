@@ -6,9 +6,9 @@ const GLIDE = 700;   // ms from one point to the next
 const PAUSE = 180;   // ms of quiet after which a wheel movement counts as a new gesture
 const COOLDOWN = 420; // ms before the next wheel gesture may move again
 
-export function createSteps({ count, rest, end, position, move, aim }) {
+export function createSteps({ count, rest, end, position, move, aim, inner }) {
     let frame = 0;
-    let goal = null;     // the stop being glided to; `count` is the page under the journey
+    let goal = null;     // the stop being glided to; `count()` is the page under the journey
     let steppedAt = -1e9;
 
     /* ---- Moving ---- */
@@ -33,18 +33,20 @@ export function createSteps({ count, rest, end, position, move, aim }) {
         frame = requestAnimationFrame(run);
     }
 
-    const goTo = (i) => glide(i >= count ? end() : rest(i), i);
+    const goTo = (i) => glide(i >= count() ? end() : rest(i), i);
 
     /* The last point is leaving the screen and the ordinary page is arriving. */
     const leaving = () => scrollY > end() - innerHeight * 0.55;
 
     function step(dir) {
         steppedAt = performance.now();
+        /* A point that has parts of its own takes the gesture first. */
+        if (goal === null && inner?.(dir)) return;
         let to;
         if (goal !== null) to = goal + dir;
-        else if (leaving()) to = dir > 0 ? count : count - 1;
+        else if (leaving()) to = dir > 0 ? count() : count() - 1;
         else to = dir > 0 ? Math.floor(position() + 0.01) + 1 : Math.ceil(position() - 0.01) - 1;
-        goTo(Math.min(Math.max(to, 0), count));
+        goTo(Math.min(Math.max(to, 0), count()));
     }
 
     /* Is this movement ours, or does the page scroll by itself? */
@@ -182,7 +184,7 @@ export function createSteps({ count, rest, end, position, move, aim }) {
     function settle() {
         if (frame || touching || document.activeElement?.matches('input, textarea')) return;
         if (scrollY >= end() - 2) return;
-        if (leaving()) return goTo(scrollY > end() - innerHeight * 0.3 ? count : count - 1);
+        if (leaving()) return goTo(scrollY > end() - innerHeight * 0.3 ? count() : count() - 1);
         const u = position();
         if (Math.abs(u - Math.round(u)) > 0.04) goTo(Math.round(u));
     }
@@ -195,7 +197,7 @@ export function createSteps({ count, rest, end, position, move, aim }) {
         const y = scrollY;
         const bottom = end() - 2;
         /* Scrolling up from below stops at the last point; a long jump (a link, the status bar) is left alone. */
-        if (!frame && lastY >= bottom && y < bottom && lastY - y < innerHeight * 0.6) goTo(count - 1);
+        if (!frame && lastY >= bottom && y < bottom && lastY - y < innerHeight * 0.6) goTo(count() - 1);
         lastY = y;
         later();
     }, { passive: true });

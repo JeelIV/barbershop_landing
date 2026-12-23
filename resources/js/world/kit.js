@@ -7,6 +7,41 @@ export { THREE };
 
 export const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...opts });
 
+/* Surface detail drawn in world space, so merged pieces of any size get the same fine texture. */
+const DETAIL = {
+    plaster: 'float k = 0.9 + noise(vSpot * 2.3) * 0.13 + noise(vSpot * 17.0) * 0.07;',
+    wood: 'float k = 0.74 + noise(vSpot * vec3(14.0, 1.6, 14.0)) * 0.3 + noise(vSpot * vec3(2.0, 38.0, 2.0)) * 0.22;',
+    speckle: 'float k = 0.88 + noise(vSpot * 34.0) * 0.16 + noise(vSpot * 1.7) * 0.1;',
+    brick: `vec2 q = vec2((vSpot.x + vSpot.z) / 0.42, vSpot.y / 0.17);
+q.x += mod(floor(q.y), 2.0) * 0.5;
+vec2 f = fract(q);
+float joint = step(f.x, 0.05) + step(f.y, 0.12);
+float tone = fract(sin(dot(floor(q), vec2(41.3, 289.1))) * 4375.5);
+float k = joint > 0.0 ? 1.45 : 0.82 + tone * 0.32 + noise(vSpot * 30.0) * 0.1;`,
+};
+
+export function detail(material, kind) {
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>
+varying vec3 vSpot;
+float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}`)
+            .replace('#include <color_fragment>', `#include <color_fragment>\n{ ${DETAIL[kind]} diffuseColor.rgb *= k; }`);
+    };
+    material.customProgramCacheKey = () => kind;
+    return material;
+}
+
 export const PALETTE = {
     navy: mat('#1c2c49'), navyDeep: mat('#111b30'), cream: mat('#f1e6d2'), plaster: mat('#eaddc6'),
     walnut: mat('#5b3a29', { roughness: 0.55 }), oak: mat('#b8835a', { roughness: 0.6 }),
@@ -16,9 +51,14 @@ export const PALETTE = {
     leaf: mat('#3f7d52', { roughness: 0.7 }), leafDark: mat('#2c5e3f'), pot: mat('#c56f48'),
     skin: mat('#c99274'), skin2: mat('#8d5f46'), hair: mat('#2b1d16'), denim: mat('#35496e'),
     stone: mat('#b9b6ae'), asphalt: mat('#4a5061', { roughness: 0.95 }), marble: mat('#efece6', { roughness: 0.25 }),
+    brickWall: detail(mat('#8e4433', { roughness: 0.9 }), 'brick'),
     glass: new THREE.MeshStandardMaterial({ color: '#bfe0f2', transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0.4, depthWrite: false }),
     mirror: mat('#cfdbe2', { metalness: 1, roughness: 0.04 }),
 };
+
+['plaster', 'cream'].forEach((n) => detail(PALETTE[n], 'plaster'));
+['walnut', 'oak'].forEach((n) => detail(PALETTE[n], 'wood'));
+['leather', 'asphalt', 'stone', 'pot'].forEach((n) => detail(PALETTE[n], 'speckle'));
 
 const cache = new Map();
 const cached = (key, make) => cache.get(key) || cache.set(key, make()).get(key);

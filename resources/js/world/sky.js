@@ -139,6 +139,11 @@ void main() {
             return moved;
         },
         get night() { return night; },
+        /** Among the town's buildings the low clouds and the birds would be in the way. */
+        clear(on) {
+            clouds.forEach(({ cloud }) => { cloud.visible = !on; });
+            birds.forEach(({ bird }) => { bird.visible = !on; });
+        },
         update(t, dt) {
             clouds.forEach(({ cloud, speed }) => {
                 cloud.position.x += speed * dt;

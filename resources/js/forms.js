@@ -1,5 +1,5 @@
 // The ordinary page under the journey: price comparison and the demo request.
-import { $, $$ } from './state.js';
+import { $, $$, shopProblems } from './state.js';
 
 export function initForms() {
     /* Shows the real difference, either way. */
@@ -44,13 +44,29 @@ export function initForms() {
     const form = $('[data-lead]');
     if (!form) return;
 
+    /* The message is written from what the visitor already told the page, until they write their own. */
     const message = $('[data-message]', form);
     let autoMessage = '';
-    $$('[data-plan]').forEach((a) => a.addEventListener('click', () => {
+    let plan = '';
+    let mine = shopProblems();
+    const fill = () => {
         if (message.value && message.value !== autoMessage) return;
-        autoMessage = `I am interested in the ${a.dataset.plan} plan.`;
+        const names = Object.values(mine).filter(Boolean); // each answer is the problem's name, or false
+        autoMessage = [
+            names.length ? `These happen in my shop: ${names.join(', ')}.` : '',
+            plan ? `I am interested in the ${plan} plan.` : '',
+        ].filter(Boolean).join('\n');
         message.value = autoMessage;
+    };
+    $$('[data-plan]').forEach((a) => a.addEventListener('click', () => {
+        plan = a.dataset.plan;
+        fill();
     }));
+    document.addEventListener('ct:mine', (e) => {
+        mine = e.detail;
+        fill();
+    });
+    fill();
 
     const error = $('[data-form-error]', form);
     const fail = (text) => { error.textContent = text; error.hidden = false; };

@@ -4,6 +4,7 @@ import { buildSky } from './sky.js';
 import { buildExterior } from './exterior.js';
 import { buildInterior } from './interior.js';
 import { createJourney } from './journey.js';
+import { buildLook } from './look.js';
 
 export function createWorld(canvas, { stops, animate = true, onReady, onFrame }) {
     const small = matchMedia('(max-width: 760px)').matches;
@@ -20,7 +21,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     const sky = buildSky(scene, renderer, { shadowSize: small ? 1024 : 2048 });
     const outside = buildExterior(scene);
     const inside = buildInterior(scene);
-    const journey = createJourney(stops);
+    let journey = createJourney(stops);
     const probe = new THREE.Vector3();
 
     let width = 0;
@@ -37,6 +38,22 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     let ready = false;
     let queued = false;
     let paused = false;
+    let look = null;
+    let director = null; // a film scene that has taken over the camera
+    let hushed = false;  // with a film, the phone only rings when the film says so
+    let town = null;     // the streets beyond the shop and Jordan's home, built the first time a film needs them
+    let building = null;
+    let built = false;
+    let fetching = false; // a still picture that needs the town has asked for it
+    let shopName = null;
+    let shopAccent = null;
+    let indoors = false; // whether the shop's own room is being left out of the picture
+    let held = 0;        // how far the camera is from the journey's path towards the film's
+    const film = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 36, shift: [0, 0] };
+    const aim = new THREE.Vector3();
+    // Phones and small machines draw straight to the screen.
+    const finish = !small && (navigator.deviceMemory || 8) >= 4;
+    let entrance = animate ? 1 : 0; // the camera flies in once, when the shop first appears
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
     const sample = { count: 0, total: 0, level: 0 };
 
@@ -45,25 +62,60 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         height = canvas.clientHeight || innerHeight;
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
+        look?.size(width, height);
+    }
+
+    /* One place at a time: Jordan's home leaves the shop out, and from high above the town the shop's roof covers its room. */
+    function elsewhere(act, eye) {
+        const atHome = !!(town && act?.home);
+        const roofed = !!(town && act?.city && eye > 9);
+        town?.direct(act, animate ? clock : 2);
+        outside.root.visible = !atHome;
+        if (indoors && !(atHome || roofed)) renderer.shadowMap.needsUpdate = true;
+        indoors = atHome || roofed;
+        inside.root.visible = !indoors;
+        sky.clear(!!(town && act?.city));
+        /* Haze is set per shot: across a town it has to reach much further than along one pavement. */
+        [scene.fog.near, scene.fog.far] = act?.fog ?? [34, 88];
     }
 
     function draw(dt) {
         const pose = journey.sample(at);
+        const cue = director ? director(camera.aspect) : null;
+        if (cue) {
+            film.pos.set(...cue.pos);
+            film.target.set(...cue.target);
+            film.fov = cue.fov;
+            film.shift = cue.shift;
+        }
+        /* A film may take the shop to another hour of the day, with its own people in it. */
+        const view = cue?.station ? journey.station(cue.station) : pose;
+        /* Eases over to the film and back again; cuts inside the film stay sharp. */
+        held += ((cue ? 1 : 0) - held) * Math.min(dt * 6, 1);
+        held = held > 0.998 ? 1 : held < 0.002 ? 0 : held;
 
-        if (sky.setTime(pose.time)) renderer.shadowMap.needsUpdate = true;
+        const act = cue ? cue.act ?? null : pose.act;
+        /* A film may run the clock itself: a sunrise, figures counting up, a receipt printing. */
+        if (sky.setTime(act?.time ?? view.time)) renderer.shadowMap.needsUpdate = true;
         outside.setNight(sky.night);
-        outside.setDoor(pose.door);
+        outside.setDoor(cue ? cue.door ?? 0 : pose.door);
         inside.setNight(sky.night);
-        if (pose.room !== room) {
-            room = pose.room;
+        if (view.room !== room) {
+            room = view.room;
             inside.setRoom(room);
             outside.setClosed(room.closed);
             renderer.shadowMap.needsUpdate = true;
         }
-        inside.setRing(pose.ring);
-        inside.setReceipt(pose.receipt);
-        inside.setBars(pose.bars);
-        inside.setClock(pose.hour);
+        if (act?.home && !town && !fetching) {
+            fetching = true;
+            api.prepare().then(once, () => {});
+        }
+        inside.direct(act);
+        outside.direct(act);
+        elsewhere(act, cue ? cue.pos[1] : pose.pos.y);
+        inside.setRing(hushed ? 0 : view.ring);
+        inside.setReceipt(act?.receipt ?? view.receipt);
+        inside.setClock(act?.hour ?? view.hour);
         if (animate) {
             clock += dt;
             sky.update(clock, dt);
@@ -80,7 +132,11 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         const wantHorizontal = 39;
         const vertical = (2 * Math.atan(Math.tan((wantHorizontal * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
         camera.fov = Math.min(Math.max(vertical, 36), 72);
-        const shift = narrow ? pose.narrow : pose.shift;
+        let shift = narrow ? pose.narrow : pose.shift;
+        if (held) {
+            camera.fov += (film.fov - camera.fov) * held;
+            shift = [0, 1].map((n) => shift[n] + (film.shift[n] - shift[n]) * held);
+        }
         camera.setViewOffset(width, height, -shift[0] * width, shift[1] * height, width, height);
 
         camera.position.copy(pose.pos);
@@ -90,10 +146,23 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
             pointer.sy += (pointer.y - pointer.sy) * Math.min(dt * 3, 1);
             camera.position.x += pointer.sx * reach;
             camera.position.y += -pointer.sy * reach * 0.5 + Math.sin(clock * 0.5) * 0.012;
+            /* A slow drift while you read, so the picture stays alive. */
+            camera.position.x += Math.sin(clock * 0.19) * reach * 0.55;
+            camera.position.z += Math.cos(clock * 0.15) * reach * 0.45;
         }
-        camera.lookAt(pose.target);
+        if (entrance > 0) {
+            entrance = Math.max(entrance - dt / 2.6, 0);
+            if (entrance === 0) outside.flicker(); // the sign stutters into life as you arrive
+            const far = entrance ** 3;
+            camera.position.x += far * 9;
+            camera.position.y += far * 6.5;
+            camera.position.z += far * 7;
+        }
+        if (held) camera.position.lerp(film.pos, held);
+        camera.lookAt(held ? aim.copy(pose.target).lerp(film.target, held) : pose.target);
         camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
+        if (look) look.render(sky.night, act?.home ? 0.05 : 9);
+        else renderer.render(scene, camera);
 
         if (!ready) {
             ready = true;
@@ -103,18 +172,24 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
 
     /* If this device struggles, give up sharpness first, then shadows. */
     function watch(ms) {
-        if (sample.level > 1 || ms > 200) return;
+        if (sample.level > 2 || ms > 200) return;
+        if (entrance > 0) return;
         sample.total += ms;
         if (++sample.count < 90) return;
         const average = sample.total / sample.count;
         sample.count = sample.total = 0;
-        if (average < 26) return;
+        if (average < 24) return;
+        /* Cheapest step first: fewer pixels, then no finishing pass, then no shadows. */
         sample.level++;
         if (sample.level === 1) {
             ratio = 1;
             renderer.setPixelRatio(ratio);
             resize();
+        } else if (sample.level === 2 && look) {
+            look.dispose();
+            look = null;
         } else {
+            sample.level = 3;
             renderer.shadowMap.enabled = false;
             scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
         }
@@ -155,6 +230,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     const stop = () => { cancelAnimationFrame(frame); frame = 0; };
 
     resize();
+    if (finish) look = buildLook(renderer, scene, camera, width, height);
     new ResizeObserver(() => { resize(); renderer.shadowMap.needsUpdate = true; if (!animate || paused) once(); }).observe(canvas);
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); canvas.classList.remove('ready'); });
@@ -167,7 +243,7 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     if (animate) start();
     else once();
 
-    return {
+    const api = {
         /** Journey position: 0 is the first stop, 1 the second, and so on. */
         to(position, { jump = false } = {}) {
             const next = animate ? position : Math.round(position);
@@ -190,11 +266,41 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
             return (r / (distance * Math.tan((camera.fov * Math.PI) / 360))) * (height / 2);
         },
         setThrottle(n) { every = n; },
+        /** A film scene takes the camera: fn(aspect) says where it is before each frame. null hands it back,
+            gently, or at once when the screen is dark for a cut. */
+        film(fn, { cut = false } = {}) {
+            director = fn;
+            if (cut) held = fn ? 1 : 0;
+        },
+        /** The page has joined some stops into one film. */
+        setStops(keys, as) { journey = createJourney(keys, as); refreshStill(); },
+        /** The town and the home are built, so a film can go there. */
+        get prepared() { return built; },
+        hush() { hushed = true; },
         pause() { paused = true; stop(); },
         resume() { if (!paused) return; paused = false; start(); refreshStill(); },
-        setShop(name) { outside.setShop(name); inside.setShop(name); refreshStill(); },
-        setAccent(hex) { outside.setAccent(hex); inside.setAccent(hex); refreshStill(); },
+        /** Builds the town and the home ahead of the film that visits them, so the cut to them never stalls. */
+        prepare() {
+            return (building ||= Promise.all([import('./city.js'), import('./home.js')]).then(([{ buildCity }, { buildHome }]) => {
+                const city = buildCity(scene, { small });
+                const home = buildHome(scene);
+                if (shopName !== null) home.setShop(shopName);
+                if (shopAccent !== null) home.setAccent(shopAccent);
+                town = {
+                    setShop: home.setShop,
+                    setAccent: home.setAccent,
+                    direct(act, t) {
+                        city.direct(act?.city ?? null, !!act?.home, t);
+                        home.direct(act?.home ?? null, t);
+                    },
+                };
+                return look ? look.compile() : renderer.compileAsync(scene, camera);
+            }).then(() => { built = true; }));
+        },
+        setShop(name) { shopName = name; outside.setShop(name); inside.setShop(name); town?.setShop(name); refreshStill(); },
+        setAccent(hex) { shopAccent = hex; outside.setAccent(hex); inside.setAccent(hex); town?.setAccent(hex); refreshStill(); },
         setBooking(booking) { inside.setBooking(booking); refreshStill(); },
         refresh() { outside.refresh(); inside.refresh(); refreshStill(); },
     };
+    return api;
 }

@@ -1,20 +1,23 @@
 // The street side: our shop front, the neighbours, and everything that keeps the pavement alive.
-import { THREE, Builder, PALETTE as P, mat, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, softDot, bubble } from './kit.js';
+import { THREE, Builder, PALETTE as P, mat, mesh, group, glow, contact, canvasTexture, fitText, font, boxGeo, cylGeo, ballGeo, softDot, bubble, detail } from './kit.js';
+import { person, standingLegs } from './people.js';
 
 export function buildExterior(scene) {
     const root = group({});
     scene.add(root);
-    const state = { name: 'Your Barbershop', accent: '#c69a45', night: 0, flicker: 0, door: 0, closed: false };
+    const state = { name: 'Your Barbershop', accent: '#c69a45', night: 0, flicker: 0, door: 0, closed: false, act: null };
     const accentMat = mat(state.accent, { roughness: 0.6 });
     const still = new Builder();
 
-    /* Ground */
-    still.slab(-60, 60, -0.3, -0.02, -40, 0.15, mat('#b9ad98'), 0, { cast: false });
-    still.slab(-60, 60, -0.25, 0.0, 0.15, 4.2, mat('#d8cdb9'), 0, { cast: false });
+    /* Ground. The three pale surfaces are kept, so they can sink into the night when the camera leaves the street. */
+    const pale = ['#b9ad98', '#d8cdb9', '#c9bda8'].map((color) => detail(mat(color), 'speckle'));
+    const paleTint = pale.map((m) => m.color.clone());
+    still.slab(-60, 60, -0.3, -0.02, -40, 0.15, pale[0], 0, { cast: false });
+    still.slab(-60, 60, -0.25, 0.0, 0.15, 4.2, pale[1], 0, { cast: false });
     still.slab(-60, 60, -0.25, 0.04, 4.2, 4.4, P.stone, 0, { cast: false });
     still.slab(-60, 60, -0.35, -0.08, 4.4, 10.2, P.asphalt, 0, { cast: false });
     still.slab(-60, 60, -0.25, 0.04, 10.2, 10.4, P.stone, 0, { cast: false });
-    still.slab(-60, 60, -0.3, -0.01, 10.4, 40, mat('#c9bda8'), 0, { cast: false });
+    still.slab(-60, 60, -0.3, -0.01, 10.4, 40, pale[2], 0, { cast: false });
     for (let x = -58; x < 60; x += 2.6) still.box(1.2, 0.02, 0.12, P.cream, { x, y: -0.07, z: 7.3 }, 0, { cast: false });
     for (let x = -12; x <= 12; x += 1.5) still.box(0.025, 0.01, 4, P.stone, { x, y: 0.005, z: 2.15 }, 0, { cast: false });
 
@@ -47,6 +50,15 @@ export function buildExterior(scene) {
     still.slab(3.1, 5.2, 0.96, 3.3, -0.01, 0.01, P.glass, 0, { cast: false, receive: false });
     [-5.6, 5.6].forEach((x) => {
         still.box(0.34, 3.0, 0.06, P.navyDeep, { x, y: 1.75, z: 0.17 }, 0.03);
+    });
+
+    /* Darkness behind the glass, for a film that wants the shop plainly shut. */
+    const blindMat = new THREE.MeshBasicMaterial({ color: '#050814', transparent: true, opacity: 0, depthWrite: false });
+    const blinds = [[-5.2, -0.4, 0.6, 3.3], [0.45, 2.38, 0.05, 3.2], [3.1, 5.2, 0.9, 3.3]].map(([x0, x1, y0, y1]) => {
+        const pane = mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), blindMat, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: -0.06 }, { cast: false, receive: false });
+        pane.visible = false;
+        root.add(pane);
+        return pane;
     });
 
     /* Sign: the visitor's own name. The second texture is what glows after dark. */
@@ -160,14 +172,15 @@ export function buildExterior(scene) {
         .forEach(([x, y, w, h]) => door.add(mesh(boxGeo(w, h, 0.09, 0.015), P.walnut, { x, y }, { cast: false })));
     door.add(mesh(boxGeo(1.8, 2.95, 0.02), P.glass, { x: 0.98, y: 1.72 }, { cast: false, receive: false }));
     door.add(mesh(cylGeo(0.035, 0.035, 0.7), P.brass, { x: 1.7, y: 1.55, z: 0.11 }, { cast: false }));
+    let shut = false;
     const openMap = canvasTexture(256, 128, (ctx, w, h) => {
-        ctx.fillStyle = state.closed ? '#101a30' : '#c63d32';
+        ctx.fillStyle = shut ? '#101a30' : '#c63d32';
         ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = '#f6ecd8';
         ctx.lineWidth = 8;
         ctx.strokeRect(10, 10, w - 20, h - 20);
         ctx.fillStyle = '#fff';
-        fitText(ctx, state.closed ? 'CLOSED' : 'OPEN', w / 2, h / 2 + 4, w - 40, 82, 900, 'condensed');
+        fitText(ctx, shut ? 'CLOSED' : 'OPEN', w / 2, h / 2 + 4, w - 40, 82, 900, 'condensed');
     });
     const openCard = group({ x: 0.98, y: 2.5, z: 0.08 }, mesh(new THREE.PlaneGeometry(0.66, 0.33), new THREE.MeshStandardMaterial({ map: openMap, emissiveMap: openMap, emissive: '#ffffff', emissiveIntensity: 0.25 }), { y: -0.28 }, { cast: false }));
     openCard.add(mesh(boxGeo(0.01, 0.16, 0.01), P.brass, { x: -0.2, y: -0.06, rz: -0.35 }), mesh(boxGeo(0.01, 0.16, 0.01), P.brass, { x: 0.2, y: -0.06, rz: 0.35 }));
@@ -186,6 +199,29 @@ export function buildExterior(scene) {
     still.box(1.9, 0.3, 0.06, P.oak, { x: -3.4, y: 0.82, z: 0.46, rx: -0.15 }, 0.02);
     [-4.2, -2.6].forEach((x) => still.box(0.08, 0.5, 0.5, P.black, { x, y: 0.25, z: 0.74 }, 0.02));
     root.add(contact(2.4, 0.9, -3.4, 0.76, 0.015));
+
+    /* Flowers under the side window */
+    still.box(2.1, 0.22, 0.26, P.walnut, { x: 4.15, y: 0.72, z: 0.34 }, 0.04);
+    const bloom = [mat('#e0573f'), mat('#f2b134'), mat('#f4ead8')];
+    for (let i = 0; i < 26; i++) {
+        const x = 3.2 + (i % 13) * 0.158;
+        still.ball(0.075, i % 2 ? P.leaf : P.leafDark, { x, y: 0.86 + (i % 3) * 0.025, z: 0.3 + (i % 2) * 0.1 }, 8);
+        still.ball(0.038, bloom[i % 3], { x: x + 0.04, y: 0.93 + (i % 4) * 0.022, z: 0.34 + (i % 2) * 0.09 }, 8);
+    }
+
+    /* A string of small bulbs under the roof line: faint by day, warm after dark */
+    const fairyMat = mat('#fff1cf', { emissive: '#ffc766', emissiveIntensity: 0.25 });
+    const fairyHalos = [];
+    for (let i = 0; i <= 36; i++) {
+        const x = -5.9 + i * 0.328;
+        const y = 3.34 - Math.abs(Math.sin((i / 6) * Math.PI)) * 0.13;
+        if (x > -5.5 && x < -0.1) continue; // the awning hangs here
+        root.add(mesh(ballGeo(0.032, 8), fairyMat, { x, y, z: 0.3 }, { cast: false }));
+        if (i % 2) continue;
+        const halo = glow('#ffcf80', 0.36, { x, y, z: 0.34 }, 0);
+        fairyHalos.push(halo);
+        root.add(halo);
+    }
 
     const boardMap = canvasTexture(256, 320, (ctx, w, h) => {
         ctx.fillStyle = '#182238';
@@ -208,7 +244,7 @@ export function buildExterior(scene) {
         still.cyl(0.26, 0.14, 0.14, P.black, { x, y: 4.02, z: 3.7 });
         root.add(mesh(cylGeo(0.14, 0.11, 0.3), lampMat, { x, y: 3.8, z: 3.7 }, { cast: false }));
         root.add(contact(0.9, 0.9, x, 3.7, 0.015));
-        const halo = glow('#ffcf80', 3.4, { x, y: 3.8, z: 3.75 }, 0);
+        const halo = glow('#ffcf80', 2.4, { x, y: 3.8, z: 3.75 }, 0);
         root.add(halo);
         return halo;
     });
@@ -223,6 +259,14 @@ export function buildExterior(scene) {
             root.add(clump);
         });
     root.add(contact(3, 2.2, -8.9, 2.2, 0.015));
+    still.cyl(0.12, 0.19, 2.2, P.walnut, { x: 9.4, y: 1.1, z: 2.0 });
+    [[9.4, 3.05, 2.0, 1.0], [10.0, 2.7, 2.1, 0.7], [8.85, 2.65, 2.2, 0.66], [9.45, 3.75, 1.9, 0.66]]
+        .forEach(([x, y, z, s], i) => {
+            const clump = mesh(crown, i % 2 ? P.leaf : P.leafDark, { x, y, z });
+            clump.scale.setScalar(s);
+            root.add(clump);
+        });
+    root.add(contact(2.6, 2, 9.4, 2.1, 0.015));
     const leafCount = 26;
     const leafGeo = new THREE.BufferGeometry();
     const leafPos = new Float32Array(leafCount * 3);
@@ -236,7 +280,7 @@ export function buildExterior(scene) {
     const litMat = mat('#8fa9bd', { emissive: '#ffd590', emissiveIntensity: 0, roughness: 0.2, metalness: 0.3 });
     const block = (x0, x1, height, wallColor, trimColor) => {
         const b = new Builder();
-        const wallMat = mat(wallColor);
+        const wallMat = detail(mat(wallColor), 'brick');
         const trimMat = mat(trimColor, { roughness: 0.6 });
         const centre = (x0 + x1) / 2;
         b.slab(x0 + 0.04, x1 - 0.04, 0, height, -4.5, 0, wallMat, 0, { cast: false });
@@ -278,36 +322,60 @@ export function buildExterior(scene) {
     };
     const cars = [car('#d0a54e', 5.6, 1, 3.4, -18), car('#2456a6', 8.6, -1, 4.2, 6), car('#c63d32', 5.6, 1, 3.4, 9)];
 
-    const walker = (coat, trousers, skin, z, direction, speed, start) => {
+    const walker = (shirt, trousers, skin, style, z, direction, speed, start) => {
         const g = group({ x: start, z, ry: direction > 0 ? Math.PI / 2 : -Math.PI / 2 });
-        const coatMat = mat(coat);
-        const legMat = mat(trousers);
-        const legs = [-0.11, 0.11].map((x) => {
-            const hip = group({ x, y: 0.82 }, mesh(cylGeo(0.075, 0.065, 0.8, 10), legMat, { y: -0.4 }, { cast: false }));
-            g.add(hip);
-            return hip;
+        const body = person({
+            skin, shirt, trousers, style, walking: true, legs: standingLegs(0.1),
+            arms: [-1, 1].map((side) => [[side * 0.25, 1.52, 0], [side * 0.32, 1.22, -0.02], [side * 0.33, 0.93, 0.05]]),
         });
-        g.add(
-            mesh(new THREE.CapsuleGeometry(0.21, 0.42, 4, 12), coatMat, { y: 1.2 }, { cast: false }),
-            mesh(ballGeo(0.17), skin, { y: 1.74 }, { cast: false }),
-            mesh(ballGeo(0.18), P.hair, { y: 1.79, z: -0.035 }, { cast: false }),
-            contact(0.8, 0.8, 0, 0, 0.02),
-        );
+        g.add(body.root, contact(0.8, 0.8, 0, 0, 0.02));
+        g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
         root.add(g);
-        return { g, legs, direction, speed };
+        return { g, legs: body.legs, direction, speed };
     };
     const walkers = [
-        walker('#b4553f', '#2b3550', P.skin, 2.5, 1, 0.75, -9),
-        walker('#3f6f63', '#3b3b44', P.skin2, 3.3, -1, 0.62, 8),
+        walker('#b4553f', '#2b3550', '#c99274', 'long', 2.5, 1, 0.75, -9),
+        walker('#3f6f63', '#3b3b44', '#8d5f46', 'fade', 3.3, -1, 0.62, 8),
     ];
 
     /* After hours: someone at the locked door, looking to book */
-    const late = walker('#7a5aa6', '#2b3550', P.skin, 2.3, 1, 0, 3.1).g;
+    const lateBody = walker('#7a5aa6', '#2b3550', '#c99274', 'bun', 2.3, 1, 0, 3.1);
+    const late = lateBody.g;
     late.rotation.y = -0.35;
     late.add(mesh(boxGeo(0.2, 0.34, 0.03, 0.012), mat('#cfe4ff', { emissive: '#cfe4ff', emissiveIntensity: 1.4 }), { x: 0.16, y: 1.38, z: 0.3, rx: -0.5 }, { cast: false }));
     const lateSays = bubble('“Can I get in Friday?”', { x: 3.66, y: 2.65, z: 2.3 }, 1.9, 0.2);
     root.add(lateSays);
     late.visible = lateSays.visible = false;
+    const lateLegs = lateBody.legs;
+
+    /* For the film: the word across the locked door, and the clients who drift away. */
+    const wordMap = canvasTexture(1024, 320, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineJoin = 'round';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = font(262, 900);
+        ctx.lineWidth = 34;
+        ctx.strokeStyle = '#101a30';
+        ctx.strokeText('CLOSED', w / 2, h / 2 + 8, w - 40);
+        ctx.fillStyle = '#ff6a55';
+        ctx.fillText('CLOSED', w / 2, h / 2 + 8, w - 40);
+    });
+    const word = mesh(new THREE.PlaneGeometry(2.5, 0.78), new THREE.MeshBasicMaterial({ map: wordMap, transparent: true, depthWrite: false, toneMapped: false }), { x: 1.4, y: 1.75, z: 0.34 }, { cast: false, receive: false });
+    word.visible = false;
+    root.add(word);
+    const souls = [[-4.4, 4.6, 5], [-1.6, 6.2, 3], [3.4, 5.8, 4], [6, 4, 6]].map((to) => {
+        const soul = glow('#ffe2a8', 0.9, { x: 1.4, y: 1.8, z: 0.6 }, 0);
+        soul.visible = false;
+        root.add(soul);
+        return { soul, to };
+    });
+    const showClosed = () => {
+        const next = state.act?.closed ?? state.closed;
+        if (next === shut) return;
+        shut = next;
+        openMap.redraw();
+    };
 
     const wrap = (value, limit) => ((((value + limit) % (limit * 2)) + limit * 2) % (limit * 2)) - limit;
 
@@ -317,6 +385,7 @@ export function buildExterior(scene) {
     }
 
     return {
+        root,
         setShop(name) { state.name = name; state.flicker = 1; redrawSign(); },
         setAccent(hex) {
             state.accent = hex;
@@ -329,10 +398,46 @@ export function buildExterior(scene) {
         refresh() { redrawSign(); lettering.redraw(); boardMap.redraw(); openMap.redraw(); lateSays.material.map.redraw(); },
         setDoor(open) { door.rotation.y = open * 1.75; },
         setClosed(closed) {
-            if (closed === state.closed) return;
             state.closed = closed;
-            openMap.redraw();
-            late.visible = lateSays.visible = closed;
+            showClosed();
+        },
+        flicker() { state.flicker = 1; },
+        /** What a film scene has happening on the pavement, or null to leave it to the time of day. */
+        direct(act) {
+            state.act = act;
+            showClosed();
+            cars.forEach((c) => { c.g.visible = !act?.still; }); // nothing drives across a quiet moment
+            pale.forEach((m, i) => m.color.copy(paleTint[i]).multiplyScalar(1 - (act?.deep ?? 0) * 0.82));
+            blindMat.opacity = act?.shut ?? 0;
+            blinds.forEach((pane) => { pane.visible = blindMat.opacity > 0; });
+            /* A shop that has shut for the night: its own lamps and sign are out, or lit as far as the film says. */
+            if (act?.sign !== undefined) {
+                bulbMat.emissiveIntensity = 0.1 + act.sign * 2.2;
+                fairyMat.emissiveIntensity = 0.15 + act.sign * 2.4;
+                signHalos.forEach((h) => { h.material.opacity = act.sign * 0.55; });
+                fairyHalos.forEach((h) => { h.material.opacity = act.sign * 0.6; });
+                signHalo.material.opacity = act.sign * 0.45;
+            }
+            const arrive = act?.late ?? (state.closed ? 1 : 0);
+            late.visible = arrive > 0;
+            late.position.x = 6 - 2.9 * arrive;
+            late.rotation.y = act?.leaving ? Math.PI / 2 : arrive < 1 ? -Math.PI / 2 : -0.35;
+            const stride = arrive > 0 && arrive < 1 ? Math.sin(arrive * 17) * 0.45 : 0;
+            lateLegs[0].rotation.x = stride;
+            lateLegs[1].rotation.x = -stride;
+            lateSays.visible = state.closed && !act?.quiet;
+            openCard.rotation.y = (act?.flip ?? 0) * Math.PI * 2;
+            word.visible = (act?.word ?? 0) > 0.01;
+            word.material.opacity = act?.word ?? 0;
+            word.scale.setScalar(1 + (1 - (act?.word ?? 0)) * 0.5);
+            const gone = act?.souls ?? 0;
+            souls.forEach(({ soul, to }, i) => {
+                const k = Math.min(Math.max(gone * 1.6 - i * 0.2, 0), 1);
+                soul.visible = k > 0 && k < 1;
+                soul.position.set(1.4 + (to[0] - 1.4) * k, 1.8 + (to[1] - 1.8) * k * k, 0.6 + (to[2] - 0.6) * k);
+                soul.material.opacity = Math.sin(Math.PI * Math.min(k * 1.15, 1)) * 0.95;
+                soul.scale.setScalar(0.9 + k * 0.7);
+            });
         },
         setNight(n) {
             state.night = n;
@@ -340,17 +445,20 @@ export function buildExterior(scene) {
             lampMat.emissiveIntensity = 0.1 + n * 2.4;
             headMat.emissiveIntensity = 0.15 + n * 2;
             litMat.emissiveIntensity = n * 0.75;
-            signHalos.forEach((h) => { h.material.opacity = n * 0.75; });
-            lampHalos.forEach((h) => { h.material.opacity = n * 0.8; });
+            signHalos.forEach((h) => { h.material.opacity = n * 0.55; });
+            lampHalos.forEach((h) => { h.material.opacity = n * 0.42; });
             poleHalo.material.opacity = n * 0.35;
             signHalo.material.opacity = n * 0.3;
+            fairyMat.emissiveIntensity = 0.25 + n * 2.4;
+            fairyHalos.forEach((h) => { h.material.opacity = n * 0.6; });
         },
         update(t, dt) {
             poleMap.offset.y = -t * 0.35;
             const lit = state.night * 1.15;
             state.flicker = Math.max(state.flicker - dt * 1.6, 0);
             const blink = state.flicker > 0 ? (Math.sin(state.flicker * 34) > -0.3 ? 0.9 : 0.05) * Math.min(state.flicker * 2, 1) : 0;
-            signMat.emissiveIntensity = Math.max(lit, blink);
+            const told = state.act?.sign;
+            signMat.emissiveIntensity = told === undefined ? Math.max(lit, blink) : told * 1.15;
             openCard.rotation.z = Math.sin(t * 1.3) * 0.05 + state.door * 0.1;
 
             const pos = valance.attributes.position;

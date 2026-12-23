@@ -16,8 +16,21 @@
         'owner' => 'Your screen, as owner',
     ][$part] ?? null);
     $label = implode(' · ', array_filter([$s['time_label'], $who]));
+    // What each problem is called, shown large while its film plays.
+    $name = ['ring' => 'Missed calls', 'book' => 'Double booking', 'walkin' => 'Walk-ins', 'closed' => 'After hours', 'slips' => 'Closing time', 'payday' => 'Payday'][$key] ?? null;
+    // Where the page shows each problem being solved (the point whose own “Fixes:” line names it), and what the link says.
+    $fix = [
+        'ring' => ['booked', 'booking without a call'], 'book' => ['time', 'only free times show'],
+        'walkin' => ['calendar', 'free times at a glance'], 'closed' => ['site', 'booking day and night'],
+        'slips' => ['total', 'the bill adds itself up'], 'payday' => ['money', 'every cut recorded'],
+    ][$key] ?? null;
+    // And for the screens that solve one, which problem on this page they answer.
+    $fixes = ['site' => 'closed', 'time' => 'book', 'booked' => 'ring', 'calendar' => 'walkin', 'total' => 'slips', 'money' => 'payday'][$key] ?? null;
+    $fixed = in_array($fixes, $problemKeys, true)
+        ? ['ring' => 'Missed calls', 'book' => 'Double booking', 'walkin' => 'Walk-ins', 'closed' => 'After hours', 'slips' => 'Closing time', 'payday' => 'Payday'][$fixes]
+        : null;
 @endphp
-<section id="stop-{{ $key }}" class="stop stop-{{ $key }}" data-stop="{{ $key }}" data-part="{{ $part }}">
+<section id="stop-{{ $key }}" class="stop stop-{{ $key }}" data-stop="{{ $key }}" data-part="{{ $part }}" @if ($name) data-name="{{ $name }}" data-fix="{{ $fix[0] }}" data-fix-label="{{ $fix[1] }}" @endif @if ($fixed) data-fixes="{{ $fixed }}" @endif>
     <div class="note">
         @if ($key === 'open')
             <h1>
@@ -39,14 +52,14 @@
                 <p class="hint">It goes on the sign, the screens and the invoice.</p>
             </div>
             <div class="actions">
-                @if ($problemKeys)<a class="btn btn-ink" href="#stop-{{ $problemKeys[0] }}" data-jump>See what it fixes</a>@endif
+                @if ($problemKeys)<a class="btn btn-ink" href="#stop-{{ $problemKeys[0] }}" data-jump data-watch="{{ $problemKeys[0] }}">See what it fixes</a>@endif
                 <a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a>
             </div>
         @else
             @if ($label)<p class="when">{{ $label }}</p>@endif
             <h2>{{ $t($s['title']) }}</h2>
             @if ($s['body'])<p class="say">{{ $t($s['body']) }}</p>@endif
-            @if ($s['tag'])<p class="tag-line {{ $part === 'problems' ? 'cost' : 'fix' }}">{{ $t($s['tag']) }}</p>@endif
+            @if ($s['tag'])<p class="tag-line {{ $part === 'problems' ? 'cost' : 'fix' }}">@if ($fixed)<b>This fixes: {{ $fixed }}.</b> @endif<span class="tag-text">{{ $t($s['tag']) }}</span></p>@endif
 
             @if ($key === 'turn')
                 <ul class="doors">
@@ -54,19 +67,6 @@
                         <li><a href="#stop-{{ $door['to'] }}" data-jump><x-svg :name="$door['icon']" duotone/><b>{{ $door['product'] }}</b><small>{{ $door['line'] }}</small></a></li>
                     @endforeach
                 </ul>
-            @endif
-            @if ($key === 'math')
-                @php $startsAt = $settings['show_pricing'] && $plans ? min(array_column($plans, 'monthly_price')) : null; @endphp
-                <div class="loss" data-loss>
-                    <label for="lost">Bookings you lose in a week <b data-lost-n>3</b></label>
-                    <input id="lost" type="range" min="1" max="20" value="3">
-                    <label for="cut">Price of one cut <b>$<span data-cut-n>35</span></b></label>
-                    <input id="cut" type="range" min="15" max="100" value="35">
-                    <p class="loss-total" aria-live="polite"><b data-loss-month>$455</b> a month<small><span data-loss-year>$5,460</span> a year</small></p>
-                    @if ($startsAt)<p class="loss-price">{{ $brand }} starts at ${{ number_format($startsAt) }} a month.</p>@endif
-                    <p class="fine">Not every missed call is a lost cut. Set the numbers to what you see in your shop.</p>
-                    <a class="btn btn-ink" href="#stop-turn" data-jump>See how it fixes this</a>
-                </div>
             @endif
             @if ($key === 'unlock' && $settings['iphone_status'] === 'soon')<p class="fine">iPhone version coming soon.</p>@endif
             @if ($key === 'close')<p><a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a></p>@endif

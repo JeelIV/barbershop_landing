@@ -9,6 +9,13 @@ export const store = {
     set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
+/* Which problems the visitor said happen in their own shop. It stays in this browser until the demo form is sent. */
+export const shopProblems = () => { try { return JSON.parse(store.get('ct.mine')) || {}; } catch { return {}; } };
+export function saveShopProblems(answers) {
+    store.set('ct.mine', JSON.stringify(answers));
+    document.dispatchEvent(new CustomEvent('ct:mine', { detail: answers }));
+}
+
 export const DEFAULT_SHOP = 'Your Barbershop';
 export const state = {
     shop: DEFAULT_SHOP, client: 'Jordan', service: 'Skin fade', price: 35,

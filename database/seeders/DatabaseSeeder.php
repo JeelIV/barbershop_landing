@@ -82,40 +82,40 @@ class DatabaseSeeder extends Seeder
         $stops = [
             ['open', 'opening', 'Opening: the shop front', null, 'Online booking, front desk and barber app for your barbershop.', 'Clients book themselves. Your barbers see who is next. You see what you made. All under your own shop name.'],
 
-            ['ring', 'problems', 'Problem: the phone', '10:00 AM', 'Your phone rings. Your hands are busy.', 'Stop mid-fade to answer, or let it ring. The client in the chair waits, or the caller gives up.',
-                'One missed call can be a $35 cut gone.', 'Clients book on your website while you keep cutting.'],
-            ['book', 'problems', 'Problem: double booking', '11:00 AM', 'Two people, one 2:30.', 'You wrote down Jordan. Someone else wrote down Marcus. Both show up, and one of them sits and waits.',
-                'The one who waited may not come back.', 'A time that is taken no longer shows to anyone booking online.'],
-            ['walkin', 'problems', 'Problem: walk-ins', '1:00 PM', '“Any time today?”', 'A walk-in is at the door. You are mid-cut, checking the day in your head, and you guess.',
-                'They leave, or they wait longer than you said.', 'The calendar shows the open gaps. Tap one to add the walk-in.'],
-            ['slips', 'problems', 'Problem: adding up', '8:00 PM', 'Closing time: cash, slips, calculator.', 'Every cut, tip and product, added up by hand after ten hours on your feet.',
-                'One lost slip and the day’s numbers are wrong.', 'Checkout adds service, products, tip and tax, then makes the invoice.'],
-            ['payday', 'problems', 'Problem: payday', 'Payday', '“I did more cuts than that.”', 'Your barber’s count and yours do not match, and nothing was written down the same way twice.',
-                'Arguments over tips and commission.', 'Each invoice records who did the work, and commission is worked out from it.'],
-            ['closed', 'problems', 'Problem: after hours', '11:00 PM', 'They want to book. You are closed.', 'Someone remembers they need a cut before Friday. Your door is locked and nobody answers.',
-                'They may book with a shop that does.', 'Your website takes bookings day and night.'],
-            ['math', 'problems', 'Calculator: what it costs', null, 'What do missed bookings cost you?', 'Move the two sliders. These are your numbers, not ours.'],
+            ['ring', 'problems', 'Problem: the phone', '10:00 AM', 'The phone rings while you’re cutting.', 'You can’t answer, so the caller hangs up.',
+                'That’s a $35 cut, gone.', 'Clients book on your website while you keep cutting.'],
+            ['book', 'problems', 'Problem: double booking', '11:00 AM', 'Two people get the same time.', 'It’s a paper book, so nobody notices.',
+                'One has to wait, and may not come back.', 'A time that is taken no longer shows to anyone booking online.'],
+            ['walkin', 'problems', 'Problem: walk-ins', '1:00 PM', 'A walk-in asks, “Any time today?”', 'You don’t know your free times, so you guess.',
+                'They leave, or they wait too long.', 'The calendar shows the open gaps. Tap one to add the walk-in.'],
+            ['closed', 'problems', 'Problem: after hours', '11:00 PM', 'At night, your shop can’t take bookings.', 'Someone wants a cut, but nobody answers.',
+                'They book with another shop.', 'Your website takes bookings day and night.'],
 
+            ['slips', 'problems', 'Problem: adding up', '8:00 PM', 'At closing, you add up the day by hand.', 'Cash, paper slips and a calculator.',
+                'Lose one slip, and the total is wrong.', 'Checkout adds service, products, tip and tax, then makes the invoice.'],
+            ['payday', 'problems', 'Problem: payday', 'Payday', 'On payday, your numbers don’t match.', 'You counted 7 cuts. Your barber says 9.',
+                'Now you’re arguing about money.', 'Each invoice records who did the work, and commission is worked out from it.'],
             ['turn', 'turn', 'The turn: what you get', '9:00 AM', 'Meet {brand}: one system for the whole shop.', 'A client books. Your desk sees it. Your barber gets it. You see the money.'],
 
-            ['jordan', 'customer', 'Customer: needs a haircut', '10:00 AM', 'This is Jordan, your client.', 'Jordan needs a haircut, and does not want to phone anyone.'],
-            ['site', 'customer', 'Customer: your website', '10:00 AM', 'Your own website, with your name on it.', 'Services, prices, barbers and photos, and one button: Book now.',
-                'Fixes: the late-night booking'],
-            ['time', 'customer', 'Customer: service, barber, time', '10:00 AM', 'They pick the service, barber and time.', 'Only open times show. Breaks and holidays are already blocked.',
-                'Fixes: two people, one 2:30'],
-            ['booked', 'customer', 'Customer: booking sent', '10:00 AM', 'Booked. You never touched the phone.', 'No account and no app. Jordan gets a code, and an email if they add one.',
-                'Fixes: the phone ringing mid-cut'],
-            ['calendar', 'bookings', 'Bookings: calendar', '10:01 AM', 'It lands on your calendar.', 'One column for each barber, so open gaps are easy to see.',
-                'Fixes: “Any time today?”'],
-            ['confirm', 'bookings', 'Bookings: confirm', '10:05 AM', 'Confirm it with one tap.', 'Or move it to another time or barber.'],
+            ['jordan', 'customer', 'Customer: needs a haircut', '9:00 PM', 'It’s 9 PM, and your shop is closed.', 'Across town, Jordan needs a haircut.',
+                'This time, nobody has to call you.'],
+            ['site', 'customer', 'Customer: your website', '9:00 PM', 'Jordan opens your website.', 'Your shop’s name, your services, your prices.',
+                'It takes bookings day and night.'],
+            ['time', 'customer', 'Customer: service, barber, time', '9:01 PM', 'Jordan picks a service, a barber and a time.', 'Only free times show.',
+                'Two people can’t pick the same time.'],
+            ['booked', 'customer', 'Customer: booking sent', '9:02 PM', 'A name and a phone number, and it’s sent.', 'No account, and no app to download.',
+                'And your phone never rang.'],
+            ['calendar', 'bookings', 'Bookings: calendar', '9:00 AM', 'It lands on your calendar.', 'One column for each barber, so open gaps are easy to see.',
+                'A walk-in? Tap a free time.'],
+            ['confirm', 'bookings', 'Bookings: confirm', '9:05 AM', 'Confirm it with one tap.', 'Or move it to another time or barber.'],
             ['unlock', 'barber', 'Barber: the app', '1:00 PM', 'Your barber has it on their phone.', 'The staff app can be locked with a fingerprint.'],
             ['next', 'barber', 'Barber: next up', '2:25 PM', 'Each barber sees who is next.', 'No shouting across the shop, no paper book.'],
             ['done', 'barber', 'Barber: cut done', '2:30 PM', 'Cut finished? One tap.', 'Checkout opens with the client and service already filled in.'],
             ['total', 'checkout', 'Checkout: total', '3:15 PM', 'The bill adds itself up.', 'Service, products, tip and sales tax.',
-                'Fixes: adding up at closing time'],
+                'No more adding up by hand.'],
             ['invoice', 'checkout', 'Checkout: invoice', '3:16 PM', 'Invoice made, money recorded.', 'Note how they paid, then email it or save a PDF.'],
-            ['money', 'owner', 'Owner: today’s money', '6:00 PM', 'See today’s money, and who earned it.', 'Revenue, tips and each barber’s share, from the invoices.',
-                'Fixes: the payday argument'],
+            ['money', 'owner', 'Owner: today’s money', '6:00 PM', 'See today’s money, and who earned it.', 'On your computer or your phone: revenue, tips and each barber’s share.',
+                'Every cut is on record.'],
             ['perms', 'owner', 'Owner: permissions', '6:30 PM', 'Your barbers see only what you allow.', 'Switch a screen off and it leaves their app at once.'],
             ['rules', 'owner', 'Owner: shop settings', '7:00 PM', 'Change your shop yourself.', 'Services, prices, hours, holidays, photos and reviews.'],
             ['close', 'ending', 'Ending: night', '9:00 PM', 'One booking. One day. Nothing missed.', null],
@@ -131,6 +131,7 @@ class DatabaseSeeder extends Seeder
 
         // Normal sections under the journey.
         $sections = [
+            ['key' => 'math', 'admin_name' => 'Calculator: what it costs', 'title' => 'What do missed bookings cost you?', 'body' => 'Move the two sliders. These are your numbers, not ours.', 'sort' => 85],
             ['key' => 'compare', 'admin_name' => 'Before and After table', 'title' => 'Same day, two ways to run it.', 'body' => null],
             ['key' => 'included', 'admin_name' => 'Also included', 'title' => 'Also in the box.', 'body' => null],
             ['key' => 'services', 'admin_name' => 'Our setup service', 'title' => 'We set it up for you.', 'body' => 'You keep cutting. We do the computer part.'],
@@ -142,7 +143,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($sections as $sort => $section) {
-            Section::firstOrCreate(['key' => $section['key']], $section + ['sort' => 90 + $sort * 10]);
+            Section::firstOrCreate(['key' => $section['key']], $section + ['sort' => 80 + $sort * 10]);
         }
     }
 
