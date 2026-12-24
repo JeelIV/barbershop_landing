@@ -23,17 +23,25 @@ class DatabaseSeeder extends Seeder
         $this->sections();
 
         $this->list(Feature::class, 'title', [
+            ['card' => 'commission', 'icon' => 'percent', 'title' => 'Commission, worked out for you.', 'description' => 'Set a % for each service once. Every bill works out the barber’s share.'],
+            ['card' => 'products', 'icon' => 'storefront', 'title' => 'Commission on products too.', 'description' => 'Pomade goes on the same bill, and whoever sold it gets their share.'],
+            ['card' => 'pay', 'icon' => 'device-mobile', 'title' => 'Each barber sees their own pay.', 'description' => 'Tips and commission, on their phone. Nobody else’s.'],
+            ['card' => 'reports', 'icon' => 'chart-bar', 'title' => 'Know what sells.', 'description' => 'Your top services and products, and how people paid.'],
+            ['card' => 'hours', 'icon' => 'clock', 'title' => 'Hours for every barber.', 'description' => 'Their own times, breaks and days off. Clients only see times that work.'],
+            ['card' => 'together', 'icon' => 'users', 'title' => 'Two services, one booking.', 'description' => 'A fade with Sam and a beard trim with Alex, booked in one go.'],
             ['icon' => 'ticket', 'title' => 'Booking tracking', 'description' => 'Clients check their booking with a code.'],
-            ['icon' => 'users', 'title' => 'Client history', 'description' => 'Visits and spend for every client, found by phone number.'],
+            ['icon' => 'users', 'title' => 'Client history', 'description' => 'Every visit, found by phone number.'],
             ['icon' => 'receipt', 'title' => 'Invoices and PDF', 'description' => 'Email the invoice or save it as a PDF.'],
             ['icon' => 'scissors', 'title' => 'Services and products', 'description' => 'Your menu, prices and photos in one list.'],
             ['icon' => 'shield-check', 'title' => 'Roles and permissions', 'description' => 'Each person sees only what you allow.'],
             ['icon' => 'calendar-x', 'title' => 'Hours and closures', 'description' => 'Set opening hours, breaks and holidays.'],
             ['icon' => 'images', 'title' => 'Gallery and reviews', 'description' => 'Show your work and what clients say.'],
-            ['icon' => 'magnifying-glass', 'title' => 'SEO settings', 'description' => 'Edit page titles and descriptions for search.'],
+            ['icon' => 'magnifying-glass', 'title' => 'Page titles for Google', 'description' => 'Edit page titles and descriptions for search.'],
             ['icon' => 'fingerprint', 'title' => 'Fingerprint lock', 'description' => 'The staff app stays private on a shared counter.'],
             ['icon' => 'moon', 'title' => 'Dark mode', 'description' => 'Easy on the eyes during late shifts.'],
             ['icon' => 'percent', 'title' => 'Tips and sales tax', 'description' => 'Added up on every invoice.'],
+            ['icon' => 'receipt', 'title' => 'Discounts', 'description' => 'Separate for services and for products.'],
+            ['icon' => 'check-circle', 'title' => 'First available barber', 'description' => 'For clients who do not mind who cuts.'],
         ]);
 
         $this->list(Offering::class, 'title', [
@@ -78,23 +86,33 @@ class DatabaseSeeder extends Seeder
     private function sections(): void
     {
         // The stops of the journey, in order. The key tells the page where the camera goes.
-        // key, part, name in admin, time, heading, text, highlight line, answer (problems only)
+        // key, part, name in admin, time, heading, text, highlight line, answer and fix (problems only)
         $stops = [
             ['open', 'opening', 'Opening: the shop front', null, 'A booking website and app for your barbershop.', 'Customers book their haircut online, day or night. Your barbers see who is next. You see the money you made. All with your shop’s name on it.'],
+            // The heading closes the trailer; each line of the text is the caption of one of its six scenes.
+            ['trailer', 'opening', 'Opening: the trailer', null, '{brand}: one system for the whole shop.',
+                "The phone rings. You’re mid-cut.\nYou miss it. That’s \$35 gone.\nNow clients book online while you cut.\nIt lands on your calendar.\nYour barber sees who is next.\nYou see today’s money, and who earned it."],
+            ['pick', 'pick', 'Choose a problem', null, 'Which of these happens in your shop?', 'Tap one to see how it’s fixed.'],
 
             ['ring', 'problems', 'Problem: the phone', '10:00 AM', 'You’re cutting, so you miss the call.', null,
-                'That’s a $35 cut, gone.', 'Clients book on your website while you keep cutting.'],
+                'That’s a $35 cut, gone.', 'Clients book on your website while you keep cutting.',
+                "Online booking\nClients book on your website.\nNo call to miss."],
             ['book', 'problems', 'Problem: double booking', '11:00 AM', 'Your book has two people at the same time.', null,
-                'One may not come back.', 'A time that is taken no longer shows to anyone booking online.'],
+                'One may not come back.', 'A time that is taken no longer shows to anyone booking online.',
+                "One client per time\nClients see only free times.\nTwo people can’t take the same one."],
             ['walkin', 'problems', 'Problem: walk-ins', '1:00 PM', 'A walk-in asks for a time. You can only guess.', null,
-                'So they walk out.', 'The calendar shows the open gaps. Tap one to add the walk-in.'],
+                'So they walk out.', 'The calendar shows the open gaps. Tap one to add the walk-in.',
+                "One calendar\nYour calendar shows who is free.\nTap the gap, and the walk-in is booked."],
             ['closed', 'problems', 'Problem: after hours', '11:00 PM', 'At night, nobody answers your phone.', null,
-                'So they book somewhere else.', 'Your website takes bookings day and night.'],
+                'So they book somewhere else.', 'Your website takes bookings day and night.',
+                "Open all night\nYour website takes bookings all night.\nYou wake up to new bookings."],
 
             ['slips', 'problems', 'Problem: adding up', '8:00 PM', 'At closing, you add up slips by hand.', null,
-                'Lose one, and the total is wrong.', 'Checkout adds service, products, tip and tax, then makes the invoice.'],
+                'Lose one, and the total is wrong.', 'Checkout adds service, products, tip and tax, then makes the invoice.',
+                "Automatic checkout\nEvery bill adds itself up.\nNo slips to count."],
             ['payday', 'problems', 'Problem: payday', 'Payday', 'On payday, you say 7 cuts. Your barber says 9.', null,
-                'Now you’re arguing about money.', 'Each invoice records who did the work, and commission is worked out from it.'],
+                'Now you’re arguing about money.', 'Each invoice records who did the work, and commission is worked out from it.',
+                "Clear numbers\nEvery cut is saved with the barber’s name.\nNothing to argue about."],
             ['turn', 'turn', 'The turn: what you get', '9:00 AM', 'Meet {brand}: one system for the whole shop.', 'A client books. Your desk sees it. Your barber gets it. You see the money.'],
 
             ['jordan', 'customer', 'Customer: needs a haircut', '9:00 PM', 'It’s 9 PM, and your shop is closed.', 'Jordan still books a haircut.'],
@@ -121,19 +139,20 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($stops as $sort => $stop) {
-            [$key, $part, $admin, $time, $title, $body, $tag, $answer] = array_pad($stop, 8, null);
+            [$key, $part, $admin, $time, $title, $body, $tag, $answer, $fix] = array_pad($stop, 9, null);
             Section::firstOrCreate(['key' => $key], [
                 'part' => $part, 'admin_name' => $admin, 'time_label' => $time,
-                'title' => $title, 'body' => $body, 'tag' => $tag, 'answer' => $answer, 'sort' => $sort + 1,
+                'title' => $title, 'body' => $body, 'tag' => $tag, 'answer' => $answer, 'fix' => $fix, 'sort' => $sort + 1,
                 'visible' => $key !== 'next', // said while the barber's app is unlocked; show it to give it a part of its own
             ]);
         }
 
         // Normal sections under the journey.
         $sections = [
+            ['key' => 'products', 'admin_name' => 'The four products', 'title' => 'What your shop gets.', 'body' => 'One system, four parts. They all share the same bookings.', 'sort' => 60],
             ['key' => 'math', 'admin_name' => 'Calculator: what it costs', 'title' => 'What do missed bookings cost you?', 'body' => 'Move the two sliders. These are your numbers, not ours.', 'sort' => 85],
             ['key' => 'compare', 'admin_name' => 'Before and After table', 'title' => 'Same day, two ways to run it.', 'body' => null],
-            ['key' => 'included', 'admin_name' => 'Also included', 'title' => 'Also in the box.', 'body' => null],
+            ['key' => 'included', 'admin_name' => 'And that’s not all', 'title' => 'And that’s not all.', 'body' => '{brand} also does the everyday jobs that eat your time.'],
             ['key' => 'services', 'admin_name' => 'Our setup service', 'title' => 'We set it up for you.', 'body' => 'You keep cutting. We do the computer part.'],
             ['key' => 'pricing', 'admin_name' => 'Pricing', 'title' => 'One flat price for the shop.',
                 'body' => 'In US dollars. Not priced per barber, and nothing extra when a new client books.'],
@@ -143,7 +162,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($sections as $sort => $section) {
-            Section::firstOrCreate(['key' => $section['key']], $section + ['sort' => 80 + $sort * 10]);
+            Section::firstOrCreate(['key' => $section['key']], $section + ['sort' => 70 + $sort * 10]);
         }
     }
 

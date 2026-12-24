@@ -198,6 +198,7 @@ export function initScreens(stage, { goTo }) {
         owner.classList.toggle('with-phone', Boolean(st.phone));
         $('[data-login]', owner).classList.toggle('tapping', st.tap === 'login');
         $('[data-show]', owner).classList.toggle('tapping', st.tap === 'show');
+        mark($$('.by-barber p > span', owner), 'glow', st.names);
         if (amounts !== Boolean(st.shown)) showAmounts(Boolean(st.shown));
         if (st.view !== 'perms') return;
         if (perm.getAttribute('aria-checked') !== String(st.reports)) allow(st.reports);

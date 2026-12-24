@@ -31,9 +31,10 @@ class FeatureResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Select::make('icon')->options(IconOptions::all())->searchable()->required()->default('check'),
+            Select::make('icon')->options(IconOptions::all())->searchable()->required()->default('check')->helperText('Shown beside a small name, not on picture cards.'),
             TextInput::make('title')->required()->maxLength(80),
-            Textarea::make('description')->rows(3)->maxLength(300),
+            Select::make('card')->label('Picture card')->options(Feature::CARDS)->placeholder('None: only its name, in the row under the cards'),
+            Textarea::make('description')->rows(3)->maxLength(300)->helperText('Shown on picture cards only.'),
             Toggle::make('visible')->default(true),
         ]);
     }
@@ -44,6 +45,7 @@ class FeatureResource extends Resource
             ->columns([
                 TextColumn::make('title')->searchable(),
                 TextColumn::make('description')->limit(60)->wrap(),
+                TextColumn::make('card')->label('Picture card')->formatStateUsing(fn (string $state) => Feature::CARDS[$state] ?? $state)->placeholder('None'),
                 ToggleColumn::make('visible'),
             ])
             ->defaultSort('sort')->reorderable('sort')->afterReordering(fn () => Site::flush())

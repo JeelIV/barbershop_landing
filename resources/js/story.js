@@ -49,6 +49,10 @@ export function createStory({ move, aim }) {
     const screens = initScreens(stage, { goTo });
     const filmLayer = $('[data-film]');
     const inside = new Map(); // points that are now a part of a film: where to find each one
+    let tale = [];            // the stops of the whole story ...
+    let folded = false;       // ... which are left out of the page until somebody asks for them
+    let arrive = {};          // where the camera waits for a film that opens somewhere else
+    let wanted = null;        // the part of the story that a link from outside pointed at
     let shown = null;         // what the film has on a screen, if it has one up
     let shownOn = null;       // ... and which screen
 
@@ -118,8 +122,31 @@ export function createStory({ move, aim }) {
         root.style.setProperty('--sheet', `${Math.floor(h * fit)}px`);
     }
 
+    /* The trailer's screens take the side of the first screen that the headline and the buttons leave free. */
+    function trailerLayout(d) {
+        const vw = innerWidth;
+        const vh = innerHeight;
+        const pane = !d.classList.contains('handset');
+        const note = $('.note', stops[active]);
+        const under = (sel) => { const r = $(sel, note)?.getBoundingClientRect(); return r?.height ? r.bottom : 0; };
+        const caption = $('.trailer-words', filmLayer)?.getBoundingClientRect();
+        const upright = narrow();
+        const left = upright ? 12 : Math.max(vw * 0.5, ...['h1', '.lede', ...(vh < 560 ? [] : ['.actions'])].map((sel) => $(sel, note)?.getBoundingClientRect().right ?? 0)) + 20;
+        const top = upright ? Math.max(under('h1'), under('.lede')) + (vh < 740 ? 10 : 22) : vh < 560 ? 10 : 84;
+        const room = { w: vw - left - 12, h: (caption?.top || vh * 0.8) - (vh < 740 ? 6 : 10) - top };
+        const w = pane ? (upright ? Math.min(vw - 24, 440) : 600) : 330;
+        Object.assign(d.style, { width: `${w}px`, height: upright ? 'auto' : `${pane ? 470 : 600}px` });
+        const h = d.offsetHeight;
+        const fit = Math.min(1.3, room.w / w, room.h / h);
+        /* A phone stands to the right of its room, so that the barber at work beside it stays in the picture. */
+        const x = left + (pane || upright ? room.w / 2 : Math.min(room.w * 0.7, room.w - (w * fit) / 2 - 24));
+        Object.assign(d.style, { height: `${h}px`, left: `${x - w / 2}px`, top: `${top + (room.h - h) / 2}px` });
+        d.style.setProperty('--fit', fit);
+    }
+
     /* While a video has a screen up: beside the words, or above them on an upright phone. */
     function filmLayout(d) {
+        if (keys[active] === 'open') return trailerLayout(d);
         const vw = innerWidth;
         const vh = innerHeight;
         const pane = !d.classList.contains('handset');
@@ -239,6 +266,7 @@ export function createStory({ move, aim }) {
 
     function setActive(i) {
         const before = keys[active];
+        const jumped = jumping;
         /* The booking was made on the phone just left, or in the video that ends with it. */
         const phoneRect = before === 'booked' ? currentDevice()?.getBoundingClientRect() : null;
         const sent = before !== undefined && before === inside.get('booked')?.stop;
@@ -262,6 +290,8 @@ export function createStory({ move, aim }) {
         else if (!filmed && key === 'calendar' && sent) deliver({ x: innerWidth * (narrow() ? 0.5 : 0.62), y: innerHeight * 0.45 });
         film?.at(key);
         setTimeout(frame, 600);
+        /* Back at the choice of problems by a link: the story is an extra again. */
+        if (jumped && !folded && keys.includes('pick') && i < keys.indexOf(tale[0]?.dataset.stop)) fold(true);
     }
 
     /* ---- The label and its line ---- */
@@ -360,7 +390,7 @@ export function createStory({ move, aim }) {
             });
             return;
         }
-        if (key === 'turn' || key === 'close' || key === 'math') return;
+        if (['pick', 'turn', 'close', 'math'].includes(key)) return hideMarks();
 
         const target = targetFor(key);
         if (narrow()) {
@@ -427,6 +457,12 @@ export function createStory({ move, aim }) {
                 film.sync();
                 return;
             }
+        } else if (film?.playing(key) && !root.classList.contains('past-journey')) {
+            /* The trailer or a clip, on a point with words of its own. */
+            box = null;
+            hideMarks();
+            film.sync();
+            return;
         } else film?.stop();
         if (!show) {
             box = null;
@@ -479,66 +515,99 @@ export function createStory({ move, aim }) {
         }, 220);
     }
 
+    /* The points that are on the page now, in order. */
+    function gather() {
+        stops = $$('[data-stop]', journey).filter((s) => !s.hidden);
+        stops.forEach((s, i) => s.classList.toggle('last', i === stops.length - 1)); // the last one needs room to rest before the page goes on
+        keys = stops.map((s) => s.dataset.stop);
+        measure();
+        world?.setStops(keys, arrive);
+    }
+
+    /* Changes the journey without moving what somebody further down is reading. */
+    function keepBelow(change) {
+        const below = root.classList.contains('past-journey') && $('[data-after]');
+        const top = below && below.getBoundingClientRect().top;
+        change();
+        if (below) requestAnimationFrame(() => scrollBy({ top: below.getBoundingClientRect().top - top, behavior: 'instant' }));
+        return Boolean(below);
+    }
+
+    /* The whole story is for those who ask for it: otherwise the page goes on right after the choice of problems. */
+    function fold(away) {
+        folded = away;
+        keepBelow(() => {
+            tale.forEach((s) => { s.hidden = away; });
+            gather();
+        });
+    }
+
+    /* The words of a point, for the video that shows them. */
+    function wordsOf(s) {
+        return {
+            key: s.dataset.stop,
+            title: $('h2', s)?.textContent.trim() ?? '',
+            name: s.dataset.name ?? '',
+            body: $('.say', s)?.textContent.trim() ?? '',
+            when: $('.when', s)?.textContent.trim() ?? '',
+            tag: ($('.tag-text', s) ?? $('.tag-line', s))?.textContent.trim() ?? '',
+            /* The fix of a problem, for its own short video: what it is, how it works, what the shop gets. */
+            cure: s.dataset.cure ? Object.fromEntries(JSON.parse(s.dataset.cure).map((text, i) => [['name', 'title', 'tag'][i], text])) : null,
+            fixes: s.dataset.fixes ?? '',
+            /* Where a problem's answer is shown, if that point is on this page. */
+            fix: stops.some((x) => x.dataset.stop === s.dataset.fix) ? s.dataset.fix : '',
+            fixLabel: s.dataset.fixLabel ?? '',
+            fine: $('.fine', s)?.textContent.trim() ?? '',
+            cta: $('.btn-brass', s)?.textContent.trim() ?? '',
+        };
+    }
+
     /* Stops that are told as one film become one stop: one scroll, one video.
        Their words stay in the page, inside that stop, for screen readers and search engines. */
     function regroup(films) {
-        const past = root.classList.contains('past-journey');
-        const below = $('[data-after]');
-        const belowTop = below?.getBoundingClientRect().top;
         const here = keys[active];
         const made = [];
-        for (const { beats, next, cut, town, arrive, story } of films) {
-            const present = beats.map((k) => stops.find((s) => s.dataset.stop === k)).filter(Boolean);
-            if (!present.length) continue;
-            const [first, ...others] = present;
-            present.forEach((s, chapter) => inside.set(s.dataset.stop, { stop: first.dataset.stop, chapter }));
-            /* Where a problem's answer is shown, if that point is on this page. */
-            const fixOf = (s) => (stops.some((x) => x.dataset.stop === s.dataset.fix) ? s.dataset.fix : '');
-            made.push({
-                key: first.dataset.stop,
-                next, cut, town, arrive, story,
-                doors: present.map((s) => $('.doors', s)).find(Boolean),
-                beats: present.map((s) => {
-                    const title = $('h2', s)?.textContent.trim() ?? '';
-                    return {
-                        key: s.dataset.stop,
-                        title,
-                        name: s.dataset.name ?? '',
-                        body: $('.say', s)?.textContent.trim() ?? '',
-                        when: $('.when', s)?.textContent.trim() ?? '',
-                        tag: ($('.tag-text', s) ?? $('.tag-line', s))?.textContent.trim() ?? '',
-                        fixes: s.dataset.fixes ?? '',
-                        fix: fixOf(s),
-                        fixLabel: s.dataset.fixLabel ?? '',
-                        fine: $('.fine', s)?.textContent.trim() ?? '',
-                        cta: $('.btn-brass', s)?.textContent.trim() ?? '',
-                    };
-                }),
-            });
-            for (const other of others) {
-                first.append($('.note', other));
-                other.remove();
+        const parts = new Map(stops.map((s) => [s.dataset.stop, wordsOf(s)]));
+        const past = keepBelow(() => {
+            for (const { beats, next, cut, arrive: waits, story } of films) {
+                const present = beats.map((k) => stops.find((s) => s.dataset.stop === k)).filter(Boolean);
+                if (!present.length) continue;
+                const [first, ...others] = present;
+                const key = first.dataset.stop;
+                present.forEach((s, chapter) => inside.set(s.dataset.stop, { stop: key, chapter }));
+                made.push({
+                    key, next, cut, story,
+                    doors: present.map((s) => $('.doors', s)).find(Boolean),
+                    beats: present.map((s) => parts.get(s.dataset.stop)),
+                });
+                if (waits) arrive[key] = waits;
+                for (const other of others) {
+                    first.append($('.note', other));
+                    other.remove();
+                }
+                first.classList.add('filmed');
+                tale.push(first);
             }
-            first.classList.add('filmed');
-        }
-        stops.forEach((s) => s.classList.remove('on', 'show'));
-        stops = $$('[data-stop]', journey);
-        stops.at(-1).classList.add('last'); // a film at the very end needs room to rest before the page goes on
-        keys = stops.map((s) => s.dataset.stop);
-        active = -1;
-        measure();
-        /* Whoever had already scrolled stays on the same part of the story. */
-        if (past) {
-            if (below) requestAnimationFrame(() => scrollBy({ top: below.getBoundingClientRect().top - belowTop, behavior: 'instant' }));
-        } else {
-            const now = keys.indexOf(made.find((f) => f.beats.some((b) => b.key === here))?.key ?? here);
+            /* With problems to choose from, the page starts without the story. */
+            folded = keys.includes('pick');
+            tale.forEach((s) => { s.hidden = folded; });
+            stops.forEach((s) => s.classList.remove('on', 'show'));
+            active = -1;
+            gather();
+        });
+        /* Whoever had already scrolled stays on the same part. A link to one part of the story opens it. */
+        if (!past) {
+            const part = inside.get(here);
+            if (part && location.hash === `#stop-${here}`) wanted = here;
+            const now = keys.indexOf(part && folded ? 'pick' : part?.stop ?? here);
             if (now > 0) move(rest(now));
         }
-        return made;
+        return { films: made, parts };
     }
 
     function goTo(key) {
         const part = inside.get(key); // a point that is a part of a film is reached through that film
+        if (part && folded) fold(false);
         const i = keys.indexOf(part ? part.stop : key);
         if (i < 0) return;
         /* A link to a part of a video plays it from there, even if it has been seen. */
@@ -554,6 +623,7 @@ export function createStory({ move, aim }) {
         const link = e.target.closest('a[href^="#"]');
         const id = link?.getAttribute('href').slice(1);
         if (!id || id === 'main') return;
+        if (link.dataset.clip && film?.clip(link.dataset.clip, { mine: true })) return e.preventDefault(); // it plays right here
         const part = id.startsWith('stop-') ? id.slice(5) : '';
         const target = document.getElementById(id);
         if (!target && !inside.has(part)) return;
@@ -609,10 +679,11 @@ export function createStory({ move, aim }) {
             film = next;
             if (film.has(keys[active])) setDevice(null, keys[active]); // its screen comes up when the film says
             frame();
+            if (wanted) goTo(wanted);
         },
         attach(next) {
             world = next;
-            measure();
+            gather();
             world.to(positionAt(scrollY), { jump: true });
             onScroll();
         },

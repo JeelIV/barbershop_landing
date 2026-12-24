@@ -6,9 +6,21 @@ import { buildInterior } from './interior.js';
 import { createJourney } from './journey.js';
 import { buildLook } from './look.js';
 
-export function createWorld(canvas, { stops, animate = true, onReady, onFrame }) {
+/* Lets the browser answer a tap or move the loader between two heavy steps. */
+const breathe = () => new Promise((done) => { setTimeout(done); });
+
+/* Milliseconds one frame may take. The first is a full 60 a second with room to spare, because the views inside the
+   shop and over the town cost more than the front of it; past the last one the still page is the better visit. */
+const SMOOTH = 13;
+const HALF = 24;
+const HOPELESS = 70;
+
+export async function createWorld(canvas, { stops, animate = true, onStep, onFrame }) {
     const small = matchMedia('(max-width: 760px)').matches;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // Phones and small machines draw straight to the screen; the others draw a picture first, which has its own smooth edges.
+    const finish = !small && (navigator.deviceMemory || 8) >= 4;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !finish, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+    renderer.debug.checkShaderErrors = false; // asking for errors makes the browser wait for every shader
     let ratio = Math.min(window.devicePixelRatio || 1, small ? 1.4 : 1.6);
     renderer.setPixelRatio(ratio);
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -19,8 +31,13 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.2, 220);
     const sky = buildSky(scene, renderer, { shadowSize: small ? 1024 : 2048 });
+    await breathe();
     const outside = buildExterior(scene);
+    onStep?.('outside');
+    await breathe();
     const inside = buildInterior(scene);
+    onStep?.('inside');
+    await breathe();
     let journey = createJourney(stops);
     const probe = new THREE.Vector3();
 
@@ -35,10 +52,13 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     let every = 1;
     let clock = 0;
     let room = null;
-    let ready = false;
+    let entered = false; // nothing moves until the page lets the visitor in
+    let steady = false;  // every second frame is left out, evenly: a calm 30 a second looks better than a restless 45
+    let odd = false;
     let queued = false;
     let paused = false;
     let look = null;
+    let widest = 9;
     let director = null; // a film scene that has taken over the camera
     let hushed = false;  // with a film, the phone only rings when the film says so
     let town = null;     // the streets beyond the shop and Jordan's home, built the first time a film needs them
@@ -51,11 +71,9 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     let held = 0;        // how far the camera is from the journey's path towards the film's
     const film = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 36, shift: [0, 0] };
     const aim = new THREE.Vector3();
-    // Phones and small machines draw straight to the screen.
-    const finish = !small && (navigator.deviceMemory || 8) >= 4;
-    let entrance = animate ? 1 : 0; // the camera flies in once, when the shop first appears
+    let entrance = 0; // the camera flies in once, when the shop first appears
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-    const sample = { count: 0, total: 0, level: 0 };
+    const sample = { count: 0, total: 0, level: 0, looks: 0, climbs: 0, held: false };
 
     function resize() {
         width = canvas.clientWidth || innerWidth;
@@ -80,7 +98,8 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         [scene.fog.near, scene.fog.far] = act?.fog ?? [34, 88];
     }
 
-    function draw(dt) {
+    /* Puts everything where it belongs for this moment, without drawing it. */
+    function arrange(dt) {
         const pose = journey.sample(at);
         const cue = director ? director(camera.aspect) : null;
         if (cue) {
@@ -162,37 +181,66 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         if (held) camera.position.lerp(film.pos, held);
         camera.lookAt(held ? aim.copy(pose.target).lerp(film.target, held) : pose.target);
         camera.updateProjectionMatrix();
-        if (look) look.render(sky.night, act?.home ? 0.05 : 9);
-        else renderer.render(scene, camera);
-
-        if (!ready) {
-            ready = true;
-            onReady?.();
-        }
+        widest = act?.home ? 0.05 : 9;
     }
 
-    /* If this device struggles, give up sharpness first, then shadows. */
+    function paint() {
+        if (look) look.render(sky.night, widest);
+        else renderer.render(scene, camera);
+    }
+
+    function draw(dt) {
+        arrange(dt);
+        paint();
+    }
+
+    /* What a weak graphics chip gives up, one step at a time. None of the steps needs a new shader, so none of them
+       makes the picture stop: fewer pixels, then no shade in the corners, then fewer pixels again. */
+    const best = ratio;
+    const LEVELS = [[best, true], [Math.min(best, 1), true], [Math.min(best, 1), false], [small ? 0.8 : 0.75, false]];
+    const LOWEST = LEVELS.length - 1;
+    function quality(level) {
+        sample.level = level;
+        ratio = LEVELS[level][0];
+        look?.corners(LEVELS[level][1]);
+        renderer.setPixelRatio(ratio);
+        resize();
+        canvas.dataset.quality = level;
+    }
+
+    /* How long one frame really takes, start to finish: reading a dot back makes the chip complete its work first. */
+    const dot = new Uint8Array(4);
+    function cost(tries = 3) {
+        const gl = renderer.getContext();
+        let least = Infinity;
+        for (let i = 0; i < tries && (i < 1 || least < 80); i++) {
+            const from = performance.now();
+            paint();
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+            least = Math.min(least, performance.now() - from);
+        }
+        return least;
+    }
+
+    /* While the visitor looks around: if frames come late, and it is the chip that is late, ease its work.
+       And a computer that was only busy while the page opened gets its sharpness back. */
     function watch(ms) {
-        if (sample.level > 2 || ms > 200) return;
-        if (entrance > 0) return;
-        sample.total += ms;
-        if (++sample.count < 90) return;
+        sample.total += Math.min(ms, 250);
+        if (++sample.count < 60 && sample.total < 1500) return;
         const average = sample.total / sample.count;
         sample.count = sample.total = 0;
-        if (average < 24) return;
-        /* Cheapest step first: fewer pixels, then no finishing pass, then no shadows. */
-        sample.level++;
-        if (sample.level === 1) {
-            ratio = 1;
-            renderer.setPixelRatio(ratio);
-            resize();
-        } else if (sample.level === 2 && look) {
-            look.dispose();
-            look = null;
-        } else {
-            sample.level = 3;
-            renderer.shadowMap.enabled = false;
-            scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+        if (average > 22 && !steady && !sample.held) {
+            if (cost(2) < SMOOTH) sample.held = average > 30; // a battery saver holding the screen at 30, not the chip
+            else if (sample.level < LOWEST) quality(sample.level + 1);
+            else steady = true;
+            sample.looks = Math.max(sample.looks, 9); // one more look later, and then it stays as it is
+        } else if ((sample.level || steady) && sample.climbs < 4 && sample.looks < 12 && ++sample.looks % 4 === 0) {
+            /* Tried out within this one frame, so nobody sees it if it turns out to be too much. */
+            if (steady) steady = cost(2) > SMOOTH;
+            else {
+                quality(sample.level - 1);
+                if (cost(2) < SMOOTH) { sample.climbs++; sample.looks -= 3; } else quality(sample.level + 1);
+            }
         }
     }
 
@@ -202,12 +250,16 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         last = now;
         pending += ms;
         const gap = goal - at;
+        if (steady && (odd = !odd)) {
+            onFrame?.();
+            return;
+        }
         /* While a screen covers the shop and the camera is still, draw less often and save the battery. */
         if (every > 1 && Math.abs(gap) < 0.01 && ++tick % every) {
             onFrame?.();
             return;
         }
-        const dt = Math.min(pending / 1000, 0.05);
+        const dt = Math.min(pending / 1000, 0.1);
         pending = 0;
         if (Math.abs(gap) > 2.5) at = goal - Math.sign(gap) * 1.6;
         at += (goal - at) * Math.min(dt * 6.5, 1);
@@ -217,14 +269,14 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
     }
 
     const once = () => {
-        if (queued) return;
+        if (queued || !entered) return;
         queued = true;
         requestAnimationFrame(() => { queued = false; draw(0); onFrame?.(); });
     };
     const refreshStill = () => { if (!animate) once(); };
 
     const start = () => {
-        if (!animate || frame || paused || document.hidden) return;
+        if (!entered || !animate || frame || paused || document.hidden) return;
         last = performance.now();
         frame = requestAnimationFrame(loop);
     };
@@ -232,19 +284,45 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
 
     resize();
     if (finish) look = buildLook(renderer, scene, camera, width, height);
+    canvas.dataset.quality = 0;
     new ResizeObserver(() => { resize(); renderer.shadowMap.needsUpdate = true; if (!animate || paused) once(); }).observe(canvas);
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); canvas.classList.remove('ready'); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); canvas.classList.remove('ready'); document.body.classList.add('late'); });
     if (animate && matchMedia('(pointer: fine)').matches) {
         addEventListener('pointermove', (e) => {
             pointer.x = (e.clientX / innerWidth) * 2 - 1;
             pointer.y = (e.clientY / innerHeight) * 2 - 1;
         }, { passive: true });
     }
-    if (animate) start();
-    else once();
-
     const api = {
+        /** Everything slow that a first frame needs, done before anybody looks: shaders, uploads, and finding out how much
+            this device can draw. Answers false when it cannot keep the shop moving at all. */
+        async warm() {
+            arrange(0);
+            await (look ? look.compile() : renderer.compileAsync(scene, camera));
+            await breathe();
+            paint();
+            if (!animate) return true;
+            let ms = cost();
+            while (ms > SMOOTH && sample.level < LOWEST) {
+                await breathe();
+                quality(sample.level + 1);
+                ms = cost();
+            }
+            steady = ms > HALF;
+            canvas.dataset.cost = ms.toFixed(1);
+            if (ms < HOPELESS) return true;
+            renderer.dispose();
+            renderer.forceContextLoss(); // give the memory back
+            return false;
+        },
+        /** The visitor is let in: the shop starts to move, and the camera flies in to it. */
+        enter({ fly = true } = {}) {
+            entered = true;
+            entrance = animate && fly ? 1 : 0;
+            if (animate) start();
+            else once();
+        },
         /** Journey position: 0 is the first stop, 1 the second, and so on. */
         to(position, { jump = false } = {}) {
             const next = animate ? position : Math.round(position);
@@ -282,8 +360,9 @@ export function createWorld(canvas, { stops, animate = true, onReady, onFrame })
         resume() { if (!paused) return; paused = false; start(); refreshStill(); },
         /** Builds the town and the home ahead of the film that visits them, so the cut to them never stalls. */
         prepare() {
-            return (building ||= Promise.all([import('./city.js'), import('./home.js')]).then(([{ buildCity }, { buildHome }]) => {
+            return (building ||= Promise.all([import('./city.js'), import('./home.js')]).then(async ([{ buildCity }, { buildHome }]) => {
                 const city = buildCity(scene, { small });
+                await breathe();
                 const home = buildHome(scene);
                 if (shopName !== null) home.setShop(shopName);
                 if (shopAccent !== null) home.setAccent(shopAccent);

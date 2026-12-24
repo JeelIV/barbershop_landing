@@ -21,6 +21,7 @@ export function createSound() {
 
     const sound = {
         on: false,
+        muted: false, // switched off by hand: nothing switches it on again by itself
         /* Told when somebody switches the sound, so that every button for it can say the same. */
         onChange: () => {},
 
@@ -33,10 +34,12 @@ export function createSound() {
             }
             ctx.resume();
             sound.on = true;
+            sound.muted = false;
             sound.onChange();
         },
         disable() {
             sound.on = false;
+            sound.muted = true;
             sound.stop();
             sound.onChange();
         },

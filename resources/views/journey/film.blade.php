@@ -26,5 +26,10 @@
         <span class="film-go-icon" aria-hidden="true"><i></i></span>
         <span class="film-go-text"><b><span class="wide">Scroll down</span><span class="slim">Swipe up</span></b><small></small></span>
     </a>
+    {{-- What a single problem's video offers when it is over. --}}
+    <div class="film-after" data-film-after>
+        <a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a>
+        <button type="button" class="btn" data-film-another><svg class="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span></span></button>
+    </div>
 </div>
 <button type="button" class="film-back" data-film-back hidden></button>

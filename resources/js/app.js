@@ -7,6 +7,9 @@ import { createSound } from './film/sound.js';
 let world = null; // the 3D shop, once it has loaded
 let accent = '#C69A45';
 
+/* The loader is part of the page itself, so it is there before this file is. A page without one opens at once. */
+const opening = window.opening ?? { step() {}, picture: async () => {}, done: (then) => then?.() };
+
 /* Smooth wheel on a mouse under the journey. On the journey each gesture is taken by steps.js instead. */
 const lenis = fine && !calm ? new Lenis({ autoRaf: true, virtualScroll: ({ event }) => !event.defaultPrevented }) : null;
 function move(y) {
@@ -52,14 +55,21 @@ $$('[data-accent]').forEach((b) => b.addEventListener('click', () => setAccent(b
 
 /* ---------- Sections under the journey ---------- */
 
+/* data-reveal can say how much of it has to be on screen first: a picture that plays once should not play unseen. */
 const seen = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
-        if (!e.isIntersecting) return;
+        if (e.intersectionRatio < (Number(e.target.dataset.reveal) || 0.2)) return;
         e.target.classList.add('in');
         seen.unobserve(e.target);
     });
-}, { threshold: 0.2 });
+}, { threshold: [0.2, 0.6] });
 $$('[data-reveal]').forEach((el) => seen.observe(el));
+
+/* On a small screen the picture cards sit side by side: the bar under them says how many are still to come. */
+const extras = $('[data-extras]');
+extras?.addEventListener('scroll', () => {
+    $('[data-extras-bar]').style.setProperty('--k', extras.scrollLeft / Math.max(extras.scrollWidth - extras.clientWidth, 1));
+}, { passive: true });
 
 if (fine) {
     $$('[data-spot]').forEach((el) => el.addEventListener('pointermove', (e) => {
@@ -72,14 +82,6 @@ if (fine) {
 /* ---------- The film ---------- */
 
 const sound = createSound();
-const watchButton = $('[data-watch]');
-let filmed = null;
-// A browser only allows sound from inside a click, so it is switched on here, before the page glides off.
-watchButton?.addEventListener('click', () => {
-    if (!filmed) return;
-    sound.enable();
-    filmed.fresh(watchButton.dataset.watch); // watched before: this button still plays it from the start
-});
 
 /* The first screen's sound switch. A tap is what a browser needs; after it, scrolling plays with sound. */
 const soundSwitch = $('[data-sound]');
@@ -100,46 +102,85 @@ soundSwitch?.addEventListener('click', () => {
 const loadFilm = () => (calm || !$('[data-film]') ? null
     : Promise.all([import('./film/director.js'), import('./film/plan.js')]).catch(() => null));
 
-function startFilm([{ createFilm }, { FILMS }]) {
-    const films = story.regroup(FILMS);
-    world.setStops(story.keys, Object.fromEntries(films.filter((f) => f.arrive).map((f) => [f.key, f.arrive])));
-    const film = createFilm({ world, sound, films, go: story.goTo, phone: story.phone });
+/* Gets the film ready, and answers with what to do once the visitor is in. */
+function startFilm([{ createFilm, clock }, { FILMS, shorts }]) {
+    const captions = $$('[data-trailer] li').map((line) => ({ text: line.textContent.trim(), of: line.dataset.of }));
+    const { films, parts } = story.regroup(FILMS);
+    const film = createFilm({ world, sound, films, shorts: shorts(parts, captions), go: story.goTo, phone: story.phone });
     story.attach(world);
-    if (!film) return;
+    if (!film) return null;
     story.attachFilm(film);
     speaker = film;
     if (soundSwitch) soundSwitch.hidden = false; // only where there are videos to hear
-    /* The streets and Jordan's home are built in a quiet moment, long before the film that needs them. */
-    if (films.some((f) => f.town)) {
-        setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => world.prepare()) : world.prepare()), 4000);
+    document.body.classList.toggle('clips', film.clips.length > 0);
+
+    /* The whole story is an extra, and it says how long it takes before anybody starts it. */
+    const watch = $('[data-watch]');
+    if (watch) {
+        $('[data-story-length]', watch).textContent = clock(film.length);
+        watch.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            film.whole();
+        });
     }
-    if (watchButton && film.has(watchButton.dataset.watch)) {
-        filmed = film;
-        watchButton.innerHTML = '<svg class="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Watch how it works';
-    }
+
+    /* The trailer waits for the camera to arrive at the shop, and gives way to a visitor who has started on something. */
+    const atTop = () => document.body.dataset.at === 'open' && scrollY < 40;
+    if (!film.trailer) return film.settle;
+    shopInput?.addEventListener('focus', film.trailer.stop);
+    $('.namer')?.addEventListener('pointerdown', film.trailer.stop); // the name and the colour are on the sign outside
+    return () => setTimeout(() => {
+        if (atTop() && document.activeElement !== shopInput && !film.playing('open')) film.trailer.start();
+        else film.settle();
+    }, 2700);
 }
 
 /* ---------- The 3D shop ---------- */
 
-function loadWorld() {
+/* A processor pretending to be a graphics chip draws a frame a second and holds up the whole page: that counts as none. */
+function canDraw() {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    if (!gl) return false;
+    const named = gl.getExtension('WEBGL_debug_renderer_info');
+    const chip = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip);
+}
+
+async function loadWorld() {
     const canvas = $('#world');
-    const flat = () => document.body.classList.add('no3d');
-    if (!story) return;
-    if (!canvas || navigator.connection?.saveData || !document.createElement('canvas').getContext('webgl2')) return flat();
-    Promise.all([import('./world/index.js'), loadFilm()]).then(([{ createWorld }, filmParts]) => {
-        world = createWorld(canvas, {
-            stops: story.keys,
-            animate: !calm,
-            onReady: () => canvas.classList.add('ready'),
-            onFrame: () => story.frame(),
-        });
+    /* The page also reads without the 3D shop: a picture of it, and the words on cards. */
+    const flat = () => {
+        world = null;
+        document.body.classList.add('no3d');
+        opening.picture().then(() => opening.done());
+    };
+    if (!story || !canvas || navigator.connection?.saveData || !canDraw()) return flat();
+    if (scrollY > innerHeight || location.hash.length > 1) opening.done(); // on the way to something further down: no waiting for a shop out of sight
+    /* The sign, the price list and the bottles are painted with the page's own letters. */
+    const letters = document.fonts.load('800 40px Archivo').catch(() => {});
+    try {
+        const [{ createWorld }, filmParts] = await Promise.all([import('./world/index.js'), loadFilm(), Promise.race([letters, new Promise((go) => { setTimeout(go, 2500); })])]);
+        opening.step('files');
+        world = await createWorld(canvas, { stops: story.keys, animate: !calm, onStep: opening.step, onFrame: () => story.frame() });
         world.setAccent(accent.toLowerCase());
         world.setShop(state.shop);
         render();
-        if (filmParts) startFilm(filmParts);
+        if (!await world.warm()) return flat();
+        let begin = null;
+        if (filmParts) begin = startFilm(filmParts);
         else story.attach(world);
-        document.fonts.ready.then(() => world.refresh());
-    }).catch(flat); /* the story still reads without the 3D shop */
+        canvas.classList.add('ready');
+        opening.done(() => {
+            document.body.classList.remove('late');
+            world.enter({ fly: scrollY < 40 });
+            begin?.();
+        });
+        if (!document.fonts.check('800 40px Archivo')) letters.then(() => world.refresh());
+    } catch {
+        flat();
+    }
 }
 
 /* ---------- Start ---------- */
@@ -148,5 +189,5 @@ const savedShop = store.get('ct.shop');
 if (savedShop && shopInput) { shopInput.value = savedShop; state.shop = savedShop; if (autoFilled && shopField) shopField.value = savedShop; }
 setAccent(store.get('ct.accent') || '#C69A45');
 render();
-if ('requestIdleCallback' in window) requestIdleCallback(loadWorld, { timeout: 500 });
-else setTimeout(loadWorld, 150);
+opening.step('page');
+setTimeout(loadWorld); // the words and buttons work first

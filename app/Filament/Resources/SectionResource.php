@@ -37,10 +37,16 @@ class SectionResource extends Resource
         return $schema->columns(1)->components([
             TextInput::make('time_label')->label('Time of day shown above the heading')->maxLength(20),
             TextInput::make('title')->label('Heading')->required()->maxLength(120),
-            Textarea::make('body')->label('Text')->rows(4)->maxLength(600)->helperText('{brand} and {platforms} are filled in automatically.'),
+            Textarea::make('body')->label('Text')->rows(4)->maxLength(600)
+                ->helperText(fn (?Section $record) => $record?->key === 'trailer'
+                    ? 'One short line for each of the six scenes, in order: the call, the call is missed, booking website, front desk, barber app, owner view. The heading above is the last thing the trailer says.'
+                    : '{brand} and {platforms} are filled in automatically.'),
             TextInput::make('tag')->label('Highlight line under the text')->maxLength(120)
                 ->helperText('Problems: what it costs the shop. Later stops: which problem the screen fixes.')
-                ->visible(fn (?Section $record) => filled($record?->part)),
+                ->visible(fn (?Section $record) => filled($record?->part) && ! in_array($record->key, ['open', 'trailer', 'pick'], true)),
+            Textarea::make('fix')->label('The fix, in its short video')->rows(3)->maxLength(300)
+                ->helperText('Three short lines: what fixes it, how it works, what the shop gets. The voice reads the second and third; if you change them, it stays quiet there until they are recorded again.')
+                ->visible(fn (?Section $record) => $record?->part === 'problems' && $record->key !== 'math'),
             TextInput::make('answer')->label('How the product handles it')->maxLength(160)
                 ->helperText('Shown in the Before and After table, next to the heading.')
                 ->visible(fn (?Section $record) => $record?->part === 'problems' && $record->key !== 'math'),

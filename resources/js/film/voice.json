@@ -303,5 +303,115 @@
         "to": 3.499
       }
     ]
+  },
+  "the-problem": {
+    "length": 0.996,
+    "phrases": [
+      {
+        "text": "The problem.",
+        "from": 0,
+        "to": 0.996
+      }
+    ]
+  },
+  "the-fix": {
+    "length": 0.913,
+    "phrases": [
+      {
+        "text": "The fix.",
+        "from": 0,
+        "to": 0.913
+      }
+    ]
+  },
+  "fix-ring": {
+    "length": 3.773,
+    "phrases": [
+      {
+        "text": "Clients book on your website.",
+        "from": 0,
+        "to": 1.866
+      },
+      {
+        "text": "No call to miss.",
+        "from": 2.466,
+        "to": 3.773
+      }
+    ]
+  },
+  "fix-book": {
+    "length": 4.669,
+    "phrases": [
+      {
+        "text": "Clients see only free times.",
+        "from": 0,
+        "to": 1.976
+      },
+      {
+        "text": "Two people can’t take the same one.",
+        "from": 2.576,
+        "to": 4.669
+      }
+    ]
+  },
+  "fix-walkin": {
+    "length": 4.837,
+    "phrases": [
+      {
+        "text": "Your calendar shows who is free.",
+        "from": 0,
+        "to": 1.955
+      },
+      {
+        "text": "Tap the gap, and the walk-in is booked.",
+        "from": 2.555,
+        "to": 4.837
+      }
+    ]
+  },
+  "fix-closed": {
+    "length": 4.559,
+    "phrases": [
+      {
+        "text": "Your website takes bookings all night.",
+        "from": 0,
+        "to": 2.264
+      },
+      {
+        "text": "You wake up to new bookings.",
+        "from": 2.864,
+        "to": 4.559
+      }
+    ]
+  },
+  "fix-slips": {
+    "length": 3.965,
+    "phrases": [
+      {
+        "text": "Every bill adds itself up.",
+        "from": 0,
+        "to": 1.955
+      },
+      {
+        "text": "No slips to count.",
+        "from": 2.555,
+        "to": 3.965
+      }
+    ]
+  },
+  "fix-payday": {
+    "length": 4.86,
+    "phrases": [
+      {
+        "text": "Every cut is saved with the barber’s name.",
+        "from": 0,
+        "to": 2.562
+      },
+      {
+        "text": "Nothing to argue about.",
+        "from": 3.162,
+        "to": 4.86
+      }
+    ]
   }
 }

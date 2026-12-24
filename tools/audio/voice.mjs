@@ -15,7 +15,7 @@ const SPEED = 0.9;
 /* Each sentence: [the words on screen, quiet seconds before it, how to say them].
    The third part is only needed when the voice differs from the writing: figures, names, or a second speaker.
    The words on screen must match the page: the first line is a stop's heading, the second (where there is one)
-   the line under it, or for a problem what it costs. If somebody edits either in the admin, the page shows the new words and stays silent for
+   the line under it, or for a problem what it costs; "fix-…" are the second and third line of a problem's own fix. If somebody edits either in the admin, the page shows the new words and stays silent for
    that scene until these lines are changed and recorded again. */
 const LINES = {
     ring: [
@@ -33,6 +33,33 @@ const LINES = {
     closed: [
         ['At night, nobody answers your phone.', 0],
         ['So they book somewhere else.', 0.65],
+    ],
+    /* The short videos of one problem say which half they are in, and the fix answers that problem. */
+    'the-problem': [['The problem.', 0]],
+    'the-fix': [['The fix.', 0]],
+    'fix-ring': [
+        ['Clients book on your website.', 0],
+        ['No call to miss.', 0.6],
+    ],
+    'fix-book': [
+        ['Clients see only free times.', 0],
+        ['Two people can’t take the same one.', 0.6],
+    ],
+    'fix-walkin': [
+        ['Your calendar shows who is free.', 0],
+        ['Tap the gap, and the walk-in is booked.', 0.6],
+    ],
+    'fix-closed': [
+        ['Your website takes bookings all night.', 0],
+        ['You wake up to new bookings.', 0.6],
+    ],
+    'fix-slips': [
+        ['Every bill adds itself up.', 0],
+        ['No slips to count.', 0.6],
+    ],
+    'fix-payday': [
+        ['Every cut is saved with the barber’s name.', 0],
+        ['Nothing to argue about.', 0.6],
     ],
     recap: [
         ['Four people wanted your chair today.', 0],

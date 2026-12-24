@@ -6,7 +6,7 @@
     $platforms = Site::platforms($settings);
     $keys = array_column($sections, 'key');
     // Stops of the scrolling journey, then the ordinary sections under it.
-    $journey = array_values(array_filter($sections, fn ($s) => ! empty($s['part'])));
+    $journey = array_values(array_filter($sections, fn ($s) => ! empty($s['part']) && $s['key'] !== 'trailer'));
     $after = array_values(array_filter($sections, fn ($s) => empty($s['part'])));
     $firstOf = function (array $parts) use ($journey) {
         foreach ($journey as $stop) {
@@ -37,7 +37,15 @@
             $doors[] = $jump + ['product' => $products[$jump['label']][0], 'line' => $products[$jump['label']][1]];
         }
     }
-    $problemKeys = array_values(array_column(array_filter($journey, fn ($s) => $s['part'] === 'problems'), 'key'));
+    // What each problem is called: large while its video plays, and on its button.
+    $names = ['ring' => 'Missed calls', 'book' => 'Double booking', 'walkin' => 'Walk-ins', 'closed' => 'After hours', 'slips' => 'Closing time', 'payday' => 'Payday'];
+    $problems = array_values(array_filter($journey, fn ($s) => $s['part'] === 'problems'));
+    $problemKeys = array_column($problems, 'key');
+    // A text in the admin with a line for each scene, whatever number of lines somebody wrote.
+    $lines = fn ($section, int $scenes) => array_slice(array_pad(preg_split('/\R+/', trim($t($section['body']))), $scenes, ''), 0, $scenes);
+    // The trailer on the first screen: a missed call in two scenes, the four things the shop gets, and its last words.
+    $trailer = collect($sections)->firstWhere('key', 'trailer');
+    $captions = $trailer ? array_map(null, [...$lines($trailer, 6), $t($trailer['title'])], [null, null, ...array_column($products, 0), null]) : [];
     $share = $settings['share_image'] ? asset('storage/'.$settings['share_image']) : null;
     $schema = [
         '@context' => 'https://schema.org',
@@ -67,12 +75,14 @@
     <meta name="theme-color" content="#101B2D">
     <link rel="icon" type="image/svg+xml" href="{{ asset('mark.svg') }}">
     <link rel="preload" href="{{ Vite::asset('resources/fonts/archivo.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <script>document.documentElement.classList.add('js')</script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.loader-head')
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     @if ($settings['analytics_script_url'])<script defer src="{{ $settings['analytics_script_url'] }}"></script>@endif
 </head>
 <body data-tax="{{ (float) $settings['sales_tax_rate'] }}">
+    @include('partials.loader')
+    {{-- After the loader, so the loader does not wait for them. --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <a class="skip" href="#main">Skip to content</a>
     <div class="backdrop" aria-hidden="true">
         <canvas id="world"></canvas>

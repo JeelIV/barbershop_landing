@@ -79,15 +79,16 @@ export function createSteps({ count, rest, end, position, move, aim }) {
         const size = Math.abs(delta);
         const dir = Math.sign(delta);
         const now = performance.now();
+        const made = e.timeStamp; // when the hand moved: a computer that hangs for a moment hands them over late
         if (size < 2) {
             /* The last crawl of a coasting trackpad: not a gesture, but the one before it is not over. */
-            if (now - lastAt <= PAUSE) lastAt = now;
+            if (made - lastAt <= PAUSE) lastAt = made;
             if (used || ours(delta)) e.preventDefault();
             return;
         }
 
-        const fresh = now - lastAt > PAUSE || dir !== lastDir;
-        lastAt = now;
+        const fresh = made - lastAt > PAUSE || dir !== lastDir;
+        lastAt = made;
         lastDir = dir;
         if (fresh) {
             ready = true;

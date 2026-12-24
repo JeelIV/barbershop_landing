@@ -25,6 +25,8 @@ const AFTER_HOURS = { pos: [1.3, 2.5, 13], target: [0.9, 2.1, 0], time: 1, hour:
 // anchor: the point the words point at. r: size of the lit circle around it, in world units.
 const STATIONS = {
     open: { ...VIEWS.street, shift: [0.205, 0], narrow: [0, -0.03], time: 0.02, hour: 9, anchor: [-3.3, 4.2, 0.2] },
+    /* Behind the choice of problems: the whole room, with a cut going on. */
+    pick: { pos: [3.4, 2.7, -1.6], target: [-1.6, 1.5, -8.6], inside: true, shift: [0, 0], narrow: [0, 0], time: 0.14, hour: 10 },
 
     ring: { pos: [5.2, 2.5, -2.8], target: [0.5, 1.2, -7.5], inside: true, time: 0.14, hour: 10, before: true, ring: 1, anchor: [3.1, 1.26, -5.4], r: 0.5 },
     book: { pos: [3.3, 2.55, -4.35], target: [3.75, 1.14, -5.55], inside: true, time: 0.2, hour: 11, before: true, anchor: [3.86, 1.17, -5.55], r: 0.34 },

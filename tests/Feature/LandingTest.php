@@ -10,12 +10,14 @@ use App\Filament\Resources\PlanResource\Pages\ManagePlans;
 use App\Filament\Resources\ScreenshotResource\Pages\ManageScreenshots;
 use App\Filament\Resources\SectionResource\Pages\ManageSections;
 use App\Filament\Resources\TestimonialResource\Pages\ManageTestimonials;
+use App\Models\Feature;
 use App\Models\Lead;
 use App\Models\Plan;
 use App\Models\Screenshot;
 use App\Models\Section;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Site;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -56,8 +58,96 @@ it('shows the owner the day’s money signed in, on the computer and on the phon
         ->assertSee('This fixes: Walk-ins.')->assertSee('This fixes: Closing time.')->assertSee('This fixes: Payday.');
 });
 
+it('tells it all in one trailer on the first screen, which the admin can switch off', function () {
+    $html = $this->get('/')->assertSeeInOrder([
+        'data-trailer>', 'The phone rings. You’re mid-cut.', 'You miss it. That’s $35 gone.',
+        'data-of="Booking website">Now clients book online while you cut.', 'data-of="Front desk">It lands on your calendar.',
+        'data-of="Barber app">Your barber sees who is next.', 'data-of="Owner view">You see today’s money, and who earned it.',
+        'ChairThread: one system for the whole shop.', 'data-trailer-toggle',
+    ], false)->getContent();
+    expect(substr_count($html, 'data-trailer-toggle'))->toBe(1);
+    expect(Section::where('part', 'trailers')->count())->toBe(0);
+
+    Section::where('key', 'trailer')->first()->update(['visible' => false]);
+
+    $this->get('/')->assertOk()->assertDontSee('data-trailer', false);
+});
+
+it('keeps a caption for each of the six scenes, whatever the admin writes', function () {
+    Section::where('key', 'trailer')->first()->update(['title' => 'The end.', 'body' => "One.\n\nTwo.\nThree."]);
+
+    $this->get('/')->assertSeeInOrder([
+        '>One.</li>', '>Two.</li>', 'data-of="Booking website">Three.</li>', 'data-of="Front desk"></li>', 'data-of="Barber app"></li>', 'data-of="Owner view"></li>', '>The end.</li>',
+    ], false);
+});
+
+it('lets a visitor choose between the problems the admin shows', function () {
+    $html = $this->get('/')->assertSee('Which of these happens in your shop?')->assertSee('href="#stop-pick"', false)->getContent();
+
+    expect(substr_count($html, 'data-clip='))->toBe(6);
+
+    foreach (['ring', 'book', 'walkin', 'closed', 'slips', 'payday'] as $problem) {
+        expect(public_path("img/problems/{$problem}.webp"))->toBeFile();
+    }
+
+    Section::where('key', 'walkin')->first()->update(['visible' => false]);
+
+    expect(substr_count($this->get('/')->getContent(), 'data-clip='))->toBe(5);
+
+    /* Without the choice the page starts with the story, as it did before. */
+    Section::where('key', 'pick')->first()->update(['visible' => false]);
+
+    $this->get('/')->assertDontSee('data-clip=', false)->assertDontSee('href="#stop-pick"', false)->assertSee('href="#stop-ring"', false);
+});
+
+it('gives each problem a fix of its own, in the admin’s words', function () {
+    $html = $this->get('/')->assertSee('Clients book on your website. No call to miss.')->getContent();
+
+    expect(substr_count($html, 'data-cure='))->toBe(6);
+
+    /* The narrator reads the second and third line: what is recorded is what the page starts with. */
+    $voice = json_decode(file_get_contents(resource_path('js/film/voice.json')), true);
+    foreach (Section::whereNotNull('fix')->get() as $problem) {
+        expect(array_slice(explode("\n", $problem->fix), 1))->toBe(array_column($voice["fix-{$problem->key}"]['phrases'], 'text'))
+            ->and(public_path("audio/film/fix-{$problem->key}-voice.m4a"))->toBeFile();
+    }
+
+    Section::where('key', 'ring')->first()->update(['fix' => "Text back\nThey get an answer.\nNobody waits."]);
+
+    $this->get('/')->assertSee('They get an answer. Nobody waits.')->assertDontSee('No call to miss.');
+
+    Section::where('key', 'ring')->first()->update(['fix' => null]);
+
+    expect(substr_count($this->get('/')->getContent(), 'data-cure='))->toBe(5);
+});
+
+it('shows the four products on the ordinary page', function () {
+    $this->get('/')->assertSeeInOrder(['id="products"', 'What your shop gets.', 'Booking website', 'Front desk', 'Barber app', 'Owner view', 'id="included"'], false);
+});
+
+it('shows what else it does: six picture cards and a row of names, all from the admin', function () {
+    $html = $this->get('/')->assertSeeInOrder(['id="included"', 'And that’s not all.', 'Commission, worked out for you.', 'Commission on products too.', 'Each barber sees their own pay.',
+        'Know what sells.', 'Hours for every barber.', 'Two services, one booking.', 'Also included', 'Booking tracking', 'Discounts'])->assertDontSee('Follow-up emails')->getContent();
+    expect(substr_count($html, 'class="extra-screen"'))->toBe(6);
+    foreach (array_keys(Feature::CARDS) as $card) {
+        expect(public_path("img/extras/{$card}.webp"))->toBeFile();
+        $this->assertStringContainsString("img/extras/{$card}.webp", $html);
+    }
+
+    Feature::firstWhere('card', 'reports')->update(['visible' => false]);
+    Feature::firstWhere('card', 'products')->update(['title' => 'Sell more pomade.']);
+    Feature::firstWhere('card', 'hours')->update(['card' => null]);
+    $html = $this->get('/')->assertSee('Sell more pomade.')->assertDontSee('Know what sells.')->assertSeeInOrder(['Also included', 'Hours for every barber.'])->getContent();
+    expect(substr_count($html, 'class="extra-screen"'))->toBe(4);
+});
+
+it('never promises what the products do not do', function () {
+    $words = strtolower(strip_tags(preg_replace('/<(script|style)\b.*?<\/\1>/s', '', $this->get('/')->getContent())));
+    expect($words)->not->toContain('stock')->not->toContain('visits and spend')->not->toContain('rosen');
+});
+
 it('keeps the price one tap away, only while pricing is shown', function () {
-    $this->get('/')->assertSee('Skip to price')->assertSee('class="nav-price"', false)->assertSee('Swipe up to watch');
+    $this->get('/')->assertSee('Skip to price')->assertSee('class="nav-price"', false)->assertSee('Swipe up: pick your problem');
 
     Setting::put('show_pricing', false);
 
@@ -183,6 +273,19 @@ it('edits content from the admin tables', function () {
     expect($plan->refresh()->monthly_price)->toBe(57)->and($plan->items)->not->toBeEmpty();
 });
 
+it('gives a feature a picture card from the admin form', function () {
+    $this->actingAs(User::factory()->create());
+
+    $feature = Feature::firstWhere('title', 'Booking tracking');
+
+    Livewire::test(ManageFeatures::class)
+        ->callTableAction('edit', $feature, data: ['card' => 'together'])
+        ->assertHasNoTableActionErrors();
+
+    expect($feature->refresh()->card)->toBe('together');
+    $this->get('/')->assertSeeInOrder(['Booking tracking', 'Clients check their booking with a code.']);
+});
+
 it('exports demo requests without spreadsheet formulas', function () {
     $this->actingAs(User::factory()->create());
     Lead::create(['name' => '=HYPERLINK("x")', 'shop_name' => 'S', 'email' => 's@example.com']);
@@ -198,4 +301,25 @@ it('still renders when the cache predates a new setting', function () {
     Cache::forever('site.content', $stale);
 
     $this->get('/')->assertOk();
+});
+
+it('shows the loader before any file has to arrive, with the brand on it', function () {
+    Setting::put('brand_name', 'Clipper Co');
+    $html = $this->get('/')->assertOk()->getContent();
+    $body = substr($html, strpos($html, '<body'));
+
+    expect($body)->toContain('data-loader')->toContain('<p class="loader-name">Clipper Co</p>');
+    expect(strpos($body, 'data-loader'))->toBeLessThan(strpos($body, 'rel="stylesheet"') ?: strpos($body, 'type="module"'));
+    expect(substr($html, 0, strpos($html, '<body')))->toContain('.loader { display: none; }')->not->toContain('rel="stylesheet"');
+});
+
+it('has a still picture of the shop for devices that cannot draw it', function () {
+    $this->get('/')->assertSee('img/shop-wide.webp', false)->assertSee('img/shop-tall.webp', false);
+    foreach (['wide', 'tall'] as $shape) {
+        expect(filesize(public_path("img/shop-{$shape}.webp")))->toBeGreaterThan(10_000)->toBeLessThan(150_000);
+    }
+});
+
+it('keeps the loader off the legal pages', function () {
+    $this->get('/privacy')->assertOk()->assertDontSee('data-loader', false);
 });

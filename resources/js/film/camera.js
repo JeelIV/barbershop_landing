@@ -11,7 +11,7 @@ export function cameraAt(beat, local, aspect) {
     let i = beat.shots.length - 1;
     while (i > 0 && local < beat.shots[i].at) i--;
     const shot = beat.shots[i];
-    const until = beat.shots[i + 1]?.at ?? beat.length;
+    const until = beat.shots[i + 1]?.at ?? beat.own ?? beat.length;
     const k = smooth(clamp((local - shot.at) / (until - shot.at)));
     const own = aspect < 0.9 ? { ...shot, ...shot.tall } : shot;
     return {

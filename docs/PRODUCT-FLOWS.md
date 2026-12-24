@@ -161,6 +161,13 @@ Sign in: email and password; forgotten password by emailed one-time code.
 - Drag to reschedule
 - Several locations
 - A verified iPhone build
+- Stock that goes down by itself: the number on a product changes only when somebody edits it (checked 2026-12-24)
+- A commission % per barber: the staff form has the field, but bills use the % of the service or the product only
+- A client's total spend: the website adds it up wrongly (say "visits", not "spend")
+
+**Fix in the product before a demo that shows commission:** the website's staff report and staff performance screens add equal
+amounts only once (`SUM(DISTINCT ...)`), so commission and tips look too low. The bills themselves are right. Details: the app
+project's `docs/WEB_DEV_FIXES.md`, Q68.
 
 ## 11. Selling to another shop: what is manual today
 
