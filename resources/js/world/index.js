@@ -4,24 +4,30 @@ import { buildSky } from './sky.js';
 import { buildExterior } from './exterior.js';
 import { buildInterior } from './interior.js';
 import { createJourney } from './journey.js';
-import { buildLook } from './look.js';
+import { buildLook, lighten } from './look.js';
 
 /* Lets the browser answer a tap or move the loader between two heavy steps. */
 const breathe = () => new Promise((done) => { setTimeout(done); });
 
 /* Milliseconds one frame may take. The first is a full 60 a second with room to spare, because the views inside the
-   shop and over the town cost more than the front of it; past the last one the still page is the better visit. */
+   shop and over the town cost more than the front of it; the second is a calm 30; past the last one the still page
+   is the better visit. */
 const SMOOTH = 13;
 const HALF = 24;
 const HOPELESS = 70;
+/* A phone's screen has two or three times as many dots as a computer's, so a coarse picture shows there at once.
+   It stays sharp, and a phone that cannot do that 60 times a second does it 30 times, evenly, like any film. */
+const SHARP = [2, 1.7, 1.4, 1.15];
+const SHARP_AT_60 = 2; // the last of them that is still worth 60 a second
 
 export async function createWorld(canvas, { stops, animate = true, onStep, onFrame }) {
     const small = matchMedia('(max-width: 760px)').matches;
     // Phones and small machines draw straight to the screen; the others draw a picture first, which has its own smooth edges.
     const finish = !small && (navigator.deviceMemory || 8) >= 4;
+    if (small) lighten();
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !finish, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     renderer.debug.checkShaderErrors = false; // asking for errors makes the browser wait for every shader
-    let ratio = Math.min(window.devicePixelRatio || 1, small ? 1.4 : 1.6);
+    let ratio = Math.min(window.devicePixelRatio || 1, small ? SHARP[0] : 1.6);
     renderer.setPixelRatio(ratio);
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
@@ -54,7 +60,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
     let room = null;
     let entered = false; // nothing moves until the page lets the visitor in
     let steady = false;  // every second frame is left out, evenly: a calm 30 a second looks better than a restless 45
-    let odd = false;
+    let drawn = last;    // when the picture was last drawn
     let queued = false;
     let paused = false;
     let look = null;
@@ -65,6 +71,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
     let building = null;
     let built = false;
     let fetching = false; // a still picture that needs the town has asked for it
+    let windowAt = null; // on an upright phone: how far down the picture the middle of the first screen's window is, 0 to 1
     let shopName = null;
     let shopAccent = null;
     let indoors = false; // whether the shop's own room is being left out of the picture
@@ -73,7 +80,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
     const aim = new THREE.Vector3();
     let entrance = 0; // the camera flies in once, when the shop first appears
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-    const sample = { count: 0, total: 0, level: 0, looks: 0, climbs: 0, held: false };
+    const sample = { count: 0, total: 0, late: 0, restless: 0, level: 0, looks: 0, climbs: 0, held: false };
 
     function resize() {
         width = canvas.clientWidth || innerWidth;
@@ -157,6 +164,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             camera.fov += (film.fov - camera.fov) * held;
             shift = [0, 1].map((n) => shift[n] + (film.shift[n] - shift[n]) * held);
         }
+        if (narrow && windowAt !== null) shift = [shift[0], shift[1] + (0.5 - windowAt) * Math.max(1 - at, 0)];
         camera.setViewOffset(width, height, -shift[0] * width, shift[1] * height, width, height);
 
         camera.position.copy(pose.pos);
@@ -195,10 +203,14 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
     }
 
     /* What a weak graphics chip gives up, one step at a time. None of the steps needs a new shader, so none of them
-       makes the picture stop: fewer pixels, then no shade in the corners, then fewer pixels again. */
+       makes the picture stop. A phone gives up a little sharpness and then every second frame; a computer gives up
+       sharpness, then the shade in the corners, then sharpness again. Steps that change nothing here are left out. */
     const best = ratio;
-    const LEVELS = [[best, true], [Math.min(best, 1), true], [Math.min(best, 1), false], [small ? 0.8 : 0.75, false]];
+    const LEVELS = (small ? SHARP.map((r) => [r, true]) : [[best, true], [1.3, true], [1, true], [1, false], [0.75, false]])
+        .map(([r, corners]) => [Math.min(best, r), corners])
+        .filter(([r, corners], i, all) => !i || r !== all[i - 1][0] || corners !== all[i - 1][1]);
     const LOWEST = LEVELS.length - 1;
+    const FULL = small ? Math.min(SHARP_AT_60, LOWEST) : LOWEST; // the last level that is drawn at full speed
     function quality(level) {
         sample.level = level;
         ratio = LEVELS[level][0];
@@ -222,26 +234,48 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         return least;
     }
 
+    /* What another level would take, judged from what the present one takes. About a third of the work is the same at any size. */
+    const guess = (ms, level) => ms * (0.35 + 0.65 * (LEVELS[level][0] / LEVELS[sample.level][0]) ** 2);
+
+    /* 30 pictures a second, as sharp as this chip can draw them. */
+    function calmly(ms) {
+        const fits = LEVELS.findIndex((_, level) => guess(ms, level) < HALF);
+        steady = true;
+        quality(small && fits >= 0 ? fits : LOWEST);
+    }
+
     /* While the visitor looks around: if frames come late, and it is the chip that is late, ease its work.
-       And a computer that was only busy while the page opened gets its sharpness back. */
+       And a computer that was only busy while the page opened gets its sharpness back. ms: since the last picture. */
     function watch(ms) {
         sample.total += Math.min(ms, 250);
+        if (ms > (steady ? 45 : 26)) sample.late++;
         if (++sample.count < 60 && sample.total < 1500) return;
         const average = sample.total / sample.count;
-        sample.count = sample.total = 0;
-        if (average > 22 && !steady && !sample.held) {
-            if (cost(2) < SMOOTH) sample.held = average > 30; // a battery saver holding the screen at 30, not the chip
-            else if (sample.level < LOWEST) quality(sample.level + 1);
-            else steady = true;
+        /* Most frames in time but every fourth one late is what the eye calls lag, whatever the average says. */
+        sample.restless = sample.late > sample.count / 4 ? sample.restless + 1 : 0;
+        const slow = average > (steady ? 45 : 22);
+        sample.count = sample.total = sample.late = 0;
+        const { level } = sample;
+        if ((slow || sample.restless > 1) && !sample.held) {
+            sample.restless = 0;
+            const ms = cost(2);
+            /* It is not the chip: a battery saver holds the screen at 30, or the page itself is busy. */
+            if (ms < (slow ? SMOOTH : 9)) sample.held = !steady && average > 30;
+            else if (!steady && level >= FULL) calmly(ms);
+            else if (level < LOWEST) quality(level + 1);
             sample.looks = Math.max(sample.looks, 9); // one more look later, and then it stays as it is
-        } else if ((sample.level || steady) && sample.climbs < 4 && sample.looks < 12 && ++sample.looks % 4 === 0) {
+        } else if ((level || steady) && sample.climbs < 4 && sample.looks < 12 && ++sample.looks % 4 === 0) {
             /* Tried out within this one frame, so nobody sees it if it turns out to be too much. */
-            if (steady) steady = cost(2) > SMOOTH;
-            else {
-                quality(sample.level - 1);
-                if (cost(2) < SMOOTH) { sample.climbs++; sample.looks -= 3; } else quality(sample.level + 1);
+            const ms = cost(2);
+            if (steady && guess(ms, Math.max(level, FULL)) < SMOOTH * 0.95) {
+                quality(Math.max(level, FULL));
+                if (cost(2) < SMOOTH) { steady = false; sample.climbs++; } else quality(level);
+            } else if (level && ms < (steady ? HALF : SMOOTH)) {
+                quality(level - 1);
+                if (cost(2) < (steady ? HALF : SMOOTH)) { sample.climbs++; sample.looks -= 3; } else quality(level);
             }
         }
+        if (sample.level !== level) paint(); // a new size starts out empty
     }
 
     function loop(now) {
@@ -250,7 +284,9 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         last = now;
         pending += ms;
         const gap = goal - at;
-        if (steady && (odd = !odd)) {
+        /* A phone's screen may refresh 120 times a second. 60 pictures are plenty, and keep it cool. */
+        const since = now - drawn;
+        if (since < (steady ? 27 : small ? 10.5 : 0)) {
             onFrame?.();
             return;
         }
@@ -261,11 +297,12 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         }
         const dt = Math.min(pending / 1000, 0.1);
         pending = 0;
+        drawn = now;
         if (Math.abs(gap) > 2.5) at = goal - Math.sign(gap) * 1.6;
         at += (goal - at) * Math.min(dt * 6.5, 1);
         draw(dt);
         onFrame?.();
-        if (every === 1) watch(ms);
+        if (every === 1) watch(since);
     }
 
     const once = () => {
@@ -277,7 +314,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
 
     const start = () => {
         if (!entered || !animate || frame || paused || document.hidden) return;
-        last = performance.now();
+        last = drawn = performance.now();
         frame = requestAnimationFrame(loop);
     };
     const stop = () => { cancelAnimationFrame(frame); frame = 0; };
@@ -303,13 +340,14 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             await breathe();
             paint();
             if (!animate) return true;
+            if (small) cost(6); // a phone's chip dozes until it is asked for something
             let ms = cost();
-            while (ms > SMOOTH && sample.level < LOWEST) {
+            while (ms > SMOOTH && sample.level < FULL) {
                 await breathe();
                 quality(sample.level + 1);
                 ms = cost();
             }
-            steady = ms > HALF;
+            if (ms > (small ? SMOOTH : HALF)) calmly(ms);
             canvas.dataset.cost = ms.toFixed(1);
             if (ms < HOPELESS) return true;
             renderer.dispose();
@@ -345,6 +383,8 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             return (r / (distance * Math.tan((camera.fov * Math.PI) / 360))) * (height / 2);
         },
         setThrottle(n) { every = n; },
+        /** The first screen leaves only a part of a phone free for the shop: y is the middle of it, in CSS pixels. */
+        setWindow(y) { windowAt = y === null ? null : y / height; refreshStill(); },
         /** A film scene takes the camera: fn(aspect) says where it is before each frame. null hands it back,
             gently, or at once when the screen is dark for a cut. */
         film(fn, { cut = false } = {}) {

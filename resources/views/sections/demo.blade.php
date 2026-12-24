@@ -16,10 +16,10 @@
             <label>Shop name<input name="shop_name" value="{{ old('shop_name') }}" autocomplete="organization" required maxlength="120" data-shop-field></label>
             <label>Email<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required maxlength="150"></label>
             <div class="two">
-                <label>Phone <small>optional</small><input type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" maxlength="30"></label>
-                <label>Barbers <small>optional</small><input type="number" name="barbers" value="{{ old('barbers') }}" min="1" max="200" inputmode="numeric"></label>
+                <label><span>Phone <small>optional</small></span><input type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" maxlength="30"></label>
+                <label><span>Barbers <small>optional</small></span><input type="number" name="barbers" value="{{ old('barbers') }}" min="1" max="200" inputmode="numeric"></label>
             </div>
-            <label>Anything we should know? <small>optional</small><textarea name="message" rows="3" maxlength="1500" data-message>{{ old('message') }}</textarea></label>
+            <label><span>Anything we should know? <small>optional</small></span><textarea name="message" rows="3" maxlength="1500" data-message>{{ old('message') }}</textarea></label>
             <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
             <label class="consent"><input type="checkbox" name="consent" value="1" required> <span>You may contact me about this request. <a href="{{ url('/privacy') }}">Privacy policy</a></span></label>
             <button type="submit" class="btn btn-brass">{{ $settings['cta_label'] }}</button>

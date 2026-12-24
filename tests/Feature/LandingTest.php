@@ -63,7 +63,7 @@ it('tells it all in one trailer on the first screen, which the admin can switch 
         'data-trailer>', 'The phone rings. You’re mid-cut.', 'You miss it. That’s $35 gone.',
         'data-of="Booking website">Now clients book online while you cut.', 'data-of="Front desk">It lands on your calendar.',
         'data-of="Barber app">Your barber sees who is next.', 'data-of="Owner view">You see today’s money, and who earned it.',
-        'ChairThread: one system for the whole shop.', 'data-trailer-toggle',
+        'ChairThread: one system for the whole shop.',
     ], false)->getContent();
     expect(substr_count($html, 'data-trailer-toggle'))->toBe(1);
     expect(Section::where('part', 'trailers')->count())->toBe(0);

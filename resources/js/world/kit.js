@@ -5,34 +5,57 @@ export { THREE };
 
 export const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...opts });
 
+/* Soft random values in a small block that repeats: worked out once, and then only looked up. */
+const GRAIN = 32;
+const grain = (() => {
+    const data = new Uint8Array(GRAIN ** 3);
+    let seed = 7;
+    for (let i = 0; i < data.length; i++) {
+        seed = (seed * 16807) % 2147483647;
+        data[i] = (seed >> 8) & 255;
+    }
+    const texture = new THREE.Data3DTexture(data, GRAIN, GRAIN, GRAIN);
+    texture.format = THREE.RedFormat;
+    texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter; // far away it fades to an even tone instead of glittering
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+})();
+
 /* Surface detail drawn in world space, so merged pieces of any size get the same fine texture. */
 const DETAIL = {
     plaster: 'float k = 0.9 + noise(vSpot * 2.3) * 0.13 + noise(vSpot * 17.0) * 0.07;',
     wood: 'float k = 0.74 + noise(vSpot * vec3(14.0, 1.6, 14.0)) * 0.3 + noise(vSpot * vec3(2.0, 38.0, 2.0)) * 0.22;',
     speckle: 'float k = 0.88 + noise(vSpot * 34.0) * 0.16 + noise(vSpot * 1.7) * 0.1;',
     brick: `vec2 q = vec2((vSpot.x + vSpot.z) / 0.42, vSpot.y / 0.17);
+vec2 dots = max(fwidth(q), 0.0001);
 q.x += mod(floor(q.y), 2.0) * 0.5;
-vec2 f = fract(q);
-float joint = step(f.x, 0.05) + step(f.y, 0.12);
+float joint = max(part(q.x, 0.05, dots.x), part(q.y, 0.12, dots.y));
 float tone = fract(sin(dot(floor(q), vec2(41.3, 289.1))) * 4375.5);
-float k = joint > 0.0 ? 1.45 : 0.82 + tone * 0.32 + noise(vSpot * 30.0) * 0.1;`,
+float k = mix(0.82 + tone * 0.32 + noise(vSpot * 30.0) * 0.1, 1.45, joint);`,
 };
 
 export function detail(material, kind) {
     material.onBeforeCompile = (shader) => {
+        shader.uniforms.grain = { value: grain };
         shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
             .replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', `#include <common>
 varying vec3 vSpot;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+uniform highp sampler3D grain;
 float noise(vec3 p) {
-    vec3 i = floor(p);
     vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-        mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    return texture(grain, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${GRAIN}.0).r;
+}
+/* How much of one dot of the picture, w wide, falls on a line that takes up the first a of every unit. */
+float part(float x, float a, float w) {
+    vec2 e = vec2(x + w * 0.5, x - w * 0.5);
+    vec2 sum = floor(e) * a + min(fract(e), a);
+    return (sum.x - sum.y) / w;
 }`)
             .replace('#include <color_fragment>', `#include <color_fragment>\n{ ${DETAIL[kind]} diffuseColor.rgb *= k; }`);
     };

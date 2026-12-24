@@ -76,6 +76,19 @@ export function createStory({ move, aim }) {
         return i - 1 + (y - holds[i - 1].to) / (holds[i].from - holds[i - 1].to);
     }
 
+    /* On an upright phone the first screen is words, a window on the shop, and a card with the buttons.
+       The camera and the trailer keep to the window, whatever the length of the words. */
+    function openWindow() {
+        const note = $('.stop-open .note', journey);
+        if (!note) return;
+        if (!narrow()) return world?.setWindow(null);
+        const top = Math.max(...$$('h1, .lede', note).map((el) => el.getBoundingClientRect().bottom));
+        const foot = ($('.namer', note) ?? $('.actions', note)).getBoundingClientRect().top - 12;
+        root.style.setProperty('--win-top', `${Math.round(top)}px`);
+        root.style.setProperty('--win-foot', `${Math.round(foot)}px`);
+        world?.setWindow((top + foot) / 2);
+    }
+
     /* ---- The device on screen ---- */
     const currentDevice = () => devices.find((d) => d.classList.contains('on'));
 
@@ -630,7 +643,7 @@ export function createStory({ move, aim }) {
         e.preventDefault();
         if (inside.has(part)) goTo(part);
         else if (target.dataset.stop) goTo(target.dataset.stop);
-        else travel(target.getBoundingClientRect().top + scrollY);
+        else travel(target.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0));
     });
     /* Tapping a screen in the middle of a video stops the video: the screen is the visitor's. */
     devices.forEach((d) => {
@@ -656,6 +669,7 @@ export function createStory({ move, aim }) {
         /* A phone keyboard only shrinks the height: leave the screen where the visitor is typing. */
         if (document.activeElement?.tagName === 'INPUT' && innerWidth === width) return;
         width = innerWidth;
+        openWindow();
         /* A turned phone or a resized window keeps the point you were on. */
         const keep = document.body.classList.contains('past-journey') ? -1 : active;
         measure();
@@ -666,8 +680,9 @@ export function createStory({ move, aim }) {
     });
 
     measure();
+    openWindow();
     onScroll();
-    document.fonts.ready.then(() => { measure(); layout(); box = null; onScroll(); });
+    document.fonts.ready.then(() => { measure(); openWindow(); layout(); box = null; onScroll(); });
 
     return {
         phone: filmPhone,
@@ -683,6 +698,7 @@ export function createStory({ move, aim }) {
         },
         attach(next) {
             world = next;
+            openWindow();
             gather();
             world.to(positionAt(scrollY), { jump: true });
             onScroll();

@@ -29,7 +29,7 @@ const SAMS_PHONE = [-2.55, 1.3, -8.1];
 const BELLS = [[0.15, 1.24], [1.6, 2.5]];
 const ringing = (t) => (BELLS.some(([a, b]) => t >= a && t < b) ? 1 : 0);
 const tapping = (t, at) => t >= at && t < at + 0.4;
-const LOW = [0, -0.02];         // on an upright phone the picture is in the middle, between the headline and the buttons
+const LOW = [0, 0.025];         // on an upright phone: in the middle of the window, a little up, over the caption
 
 export default {
     length: END,
@@ -62,7 +62,7 @@ export default {
         },
         {   /* ... and back to where the first screen stands anyway. */
             at: SIGN, pos: [[0.4, 2.5, 14.5], [-0.6, 2.5, 22]], target: [[0.7, 2.75, 0], [0, 2.75, 0]], fov: [36, 36], shift: [0.205, 0],
-            tall: { pos: [[0.2, 2.5, 17], [-0.6, 2.5, 22]], fov: [72, 72], shift: [0, -0.03] },
+            tall: { pos: [[0.2, 2.5, 17], [-0.6, 2.5, 22]], fov: [72, 72], shift: [0, 0] },
         },
     ],
 

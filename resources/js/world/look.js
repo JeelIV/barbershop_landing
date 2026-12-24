@@ -3,6 +3,33 @@
 import { THREE } from './kit.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
+/* Warm highlights, cool shadows, a little more colour and contrast. c is the finished colour of one dot. */
+const GRADE = `float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c *= mix(vec3(0.95, 0.98, 1.06), vec3(1.045, 1.0, 0.94), smoothstep(0.1, 0.85, light));
+    c = mix(vec3(light), c, 1.1);
+    c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);`;
+
+/* A phone has no pass to spare: every material finishes its own colours, and the shop's lamps only light a surface
+   without also shining in it, which nobody misses on a small screen. Before anything is drawn. */
+export function lighten() {
+    const chunk = THREE.ShaderChunk;
+    const full = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; // the first one is the lamps'
+    chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace(full, `#ifdef STANDARD
+            reflectedLight.directDiffuse += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseContribution );
+        #else
+            ${full}
+        #endif`);
+    chunk.colorspace_fragment += `
+#ifdef TONE_MAPPING
+{
+    vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0);
+    ${GRADE}
+    gl_FragColor.rgb = c;
+}
+#endif
+`;
+}
+
 /* Creases and contact points are found from depth alone: on a flat surface 1/depth changes evenly
    across the screen, so only real corners get shade. The grade gives warm highlights, cool shadows,
    a little more colour and darker corners. */
@@ -37,10 +64,7 @@ void main() {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     vec3 c = gl_FragColor.rgb;
-    float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c *= mix(vec3(0.95, 0.98, 1.06), vec3(1.045, 1.0, 0.94), smoothstep(0.1, 0.85, light));
-    c = mix(vec3(light), c, 1.1);
-    c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
+    ${GRADE}
     vec2 e = vUv - 0.5;
     c *= 1.0 - smoothstep(0.22, 0.75, dot(e, e) * 1.5) * (0.26 + night * 0.1);
     float noise = fract(sin(dot(vUv * 913.7, vec2(12.9898, 78.233))) * 43758.5453);
@@ -61,9 +85,8 @@ export function buildLook(renderer, scene, camera, width, height) {
     });
     const quad = new FullScreenQuad(material);
 
-    /* The shop is drawn slightly under screen resolution; the difference is hard to see and saves a third of the work. */
     const size = (w, h) => {
-        const ratio = Math.min(renderer.getPixelRatio(), 1.3);
+        const ratio = renderer.getPixelRatio();
         target.setSize(Math.round(w * ratio), Math.round(h * ratio));
         material.uniforms.aspect.value = w / h;
     };

@@ -59,6 +59,11 @@
                     <span class="wide">Turn sound on</span><span class="slim">Sound off</span>
                 </button>
                 <a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a>
+                @if ($captions)
+                    <button type="button" class="trailer-toggle" data-trailer-toggle data-mode="play" aria-label="Play the trailer" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 5.5v13M15.5 5.5v13"/><path class="play" d="M8 5.5 18.5 12 8 18.5z"/><path class="replay" d="M5.5 12a6.5 6.5 0 1 0 2.1-4.8M5.5 3.8v4h4"/></svg>
+                    </button>
+                @endif
             </div>
             @if ($below)
                 <a class="swipe" href="#stop-{{ $below }}" data-jump><span class="wide">Scroll to pick your problem</span><span class="slim">Swipe up: pick your problem</span><i aria-hidden="true">↓</i></a>
@@ -68,9 +73,6 @@
                 <ul class="unseen" data-trailer>
                     @foreach ($captions as [$caption, $of])<li data-of="{{ $of }}">{{ $caption }}</li>@endforeach
                 </ul>
-                <button type="button" class="trailer-toggle" data-trailer-toggle data-mode="pause" aria-label="Pause the trailer" hidden>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 5.5v13M15.5 5.5v13"/><path class="play" d="M8 5.5 18.5 12 8 18.5z"/><path class="replay" d="M5.5 12a6.5 6.5 0 1 0 2.1-4.8M5.5 3.8v4h4"/></svg>
-                </button>
             @endif
         @elseif ($key === 'pick')
             <h2>{{ $t($s['title']) }}</h2>
