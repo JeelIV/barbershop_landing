@@ -1,7 +1,12 @@
-// What there is to watch, from short to long: the trailer beside the headline, one problem and its fix, the whole story.
+// What there is to watch: the trailer beside the headline, and the story in three parts. Behind them wait an older, longer
+// story and a choice of single problems: they play again as soon as somebody switches their sections on in the admin.
 
 /* The whole story: which stops are told together as one film, in order. One scroll, one film. */
 export const FILMS = [
+    /* The story: three parts, each a problem and its fix. `then`: the section of the page that follows. */
+    { beats: ['clients', 'clients-fix'], next: 'Scroll for more', cut: true, arrive: 'open', front: true },
+    { beats: ['quit', 'quit-fix'], next: 'Scroll for more', cut: true, front: true },
+    { beats: ['more', 'more-fix'], next: 'Scroll to see what you get', then: 'products', cut: true, front: true },
     { beats: ['ring', 'book', 'walkin', 'closed'], next: 'Scroll for the next part' },
     { beats: ['slips', 'payday', 'turn'], next: 'Scroll to see it work' },
     /* Jordan's evening. cut: it opens from black, not by flying there.

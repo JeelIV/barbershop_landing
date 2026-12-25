@@ -1,5 +1,6 @@
 // Where the camera is at each stop of the story, what is in the room, and what the words point at.
 import { THREE } from './kit.js';
+import { EVERYBODY } from './spots.js';
 
 const VIEWS = {
     street: { pos: [-0.6, 2.5, 22], target: [0, 2.75, 0] },
@@ -14,6 +15,11 @@ const JORDANS_PHONE = [24, 7.2, -33.64]; // in Jordan's hands, at home (see worl
 // The shop is shut for the night. `act` is what a film would otherwise tell the world to do.
 const SHUT = { late: 0, still: true, power: 0.06, shut: 0.55, sign: 0 };
 const NIGHT = { time: 1, hour: 21, before: true, chair: 'empty', dark: true, closed: true };
+const OVER_THERE = { rival: true, over: true, still: true, alone: true, quiet: true };
+const MARCUS_HERE = { mine: true, quiet: true };
+/* Part 2: Alex holds out the key of your shop; and Alex's chair with a client in it again. */
+const ALEX_QUITS = { still: true, alone: true, quiet: true, third: 'empty', swivel: 1.08, team: { alex: { spot: 'counter', pose: 'give', reach: 1, look: [0.06, 0] }, key: 0 } };
+const ALEX_HERE = { still: true, alone: true, quiet: true, third: 'cut', swivel: 1.08 };
 const AT_HOME = { ...SHUT, deep: 1, fog: [24, 96], city: { focus: 1 }, home: { lift: 1, screen: 1 } };
 // On tall screens a product screen covers the lower half, so the subject is lifted into the space above it.
 const LIFT = [0, 0.23];
@@ -27,6 +33,23 @@ const STATIONS = {
     open: { ...VIEWS.street, shift: [0.205, 0], narrow: [0, 0], time: 0.02, hour: 9, anchor: [-3.3, 4.2, 0.2] },
     /* Behind the choice of problems: the whole room, with a cut going on. */
     pick: { pos: [3.4, 2.7, -1.6], target: [-1.6, 1.5, -8.6], inside: true, shift: [0, 0], narrow: [0, 0], time: 0.14, hour: 10 },
+
+    /* The story opens over the road: your client in another barber's chair, your own shop through the window. */
+    clients: { pos: [-0.9, 1.95, 18.9], target: [-1.1, 1.95, 0], shift: [0, 0.025], narrow: [0, 0.1], time: 0.5, hour: 14.5, before: true, chair: 'empty', act: OVER_THERE, anchor: [0, 4.4, 0.2], r: 0.8 },
+    /* Two moments of the same film, inside your shop: every chair taken, and later nobody in it but the owner. */
+    full: { pos: [3.4, 2.3, -0.6], target: [-2.6, 1.3, -7.5], inside: true, time: 0.42, hour: 13, before: true, full: true },
+    sweep: { pos: [-1.6, 2, -6.6], target: [-2.2, 1.8, 0], inside: true, time: 0.5, hour: 14.6, before: true, chair: 'empty', sweep: true },
+
+    /* Its fix: the same shop with the computer on the desk, somebody walking in, and Marcus in your own chair. */
+    offer: { ...VIEWS.desk, time: 0.36, hour: 12.5, walkin: true },
+    yours: { pos: [-0.9, 1.4, -7.6], target: [-4.6, 2.3, -9.5], inside: true, time: 0.5, hour: 14.5, full: true, act: MARCUS_HERE },
+    'clients-fix': { pos: [-0.4, 1.7, -7.2], target: [-4.6, 2, -9.5], inside: true, shift: [0.12, 0], narrow: [0, 0.16], time: 0.5, hour: 14.5, full: true, act: MARCUS_HERE, anchor: [-4.2, 1.75, -9.5], r: 0.6 },
+
+    quit: { pos: [5.2, 1.7, -10.58], target: [3.0, 1.48, -10.66], inside: true, shift: [0.26, 0], narrow: [0, 0.16], time: 0.6, hour: 17, before: true, act: ALEX_QUITS, anchor: [3.36, 1.38, -10.72], r: 0.3 },
+    'quit-fix': { pos: [-1.5, 1.95, -10.9], target: [-4.4, 1.6, -12.7], inside: true, shift: [0.3, 0], narrow: [0, 0.16], time: 0.6, hour: 17, full: true, act: ALEX_HERE, anchor: [-4.92, 1.78, -12.02], r: 0.42 },
+
+    more: { pos: [-0.2, 2, -8.1], target: [-4.3, 1.45, -9.6], inside: true, shift: [0.18, 0], narrow: [0, 0.16], time: 0.5, hour: 14.5, full: true, act: EVERYBODY, anchor: [-4.7, 1.85, -9.2], r: 0.5 },
+    'more-fix': { pos: [-0.4, 1.7, -7.2], target: [-4.6, 1.8, -9.5], inside: true, shift: [0.12, 0], narrow: [0, 0.16], time: 0.5, hour: 14.5, full: true, act: MARCUS_HERE, anchor: [-4.7, 1.85, -9.2], r: 0.5 },
 
     ring: { pos: [5.2, 2.5, -2.8], target: [0.5, 1.2, -7.5], inside: true, time: 0.14, hour: 10, before: true, ring: 1, anchor: [3.1, 1.26, -5.4], r: 0.5 },
     book: { pos: [3.3, 2.55, -4.35], target: [3.75, 1.14, -5.55], inside: true, time: 0.2, hour: 11, before: true, anchor: [3.86, 1.17, -5.55], r: 0.34 },
@@ -75,7 +98,7 @@ function resolve(key) {
         shift: s.shift || [0, 0], narrow: s.narrow || [0, 0.17],
         time: s.time, hour: s.hour, receipt: s.receipt || 0, ring: s.ring || 0,
         inside: !!s.inside, high: !!s.high,
-        room: { before: !!s.before, chair: s.chair || 'cut', jordan: !!s.jordan, sam: s.sam || false, walkin: !!s.walkin, dark: !!s.dark, closed: !!s.closed },
+        room: { before: !!s.before, chair: s.chair || 'cut', jordan: !!s.jordan, sam: s.sam || false, walkin: !!s.walkin, dark: !!s.dark, closed: !!s.closed, full: !!s.full, sweep: !!s.sweep },
         anchor: s.anchor || null, r: s.r || 0, act: s.act || null,
     };
 }

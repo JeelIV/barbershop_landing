@@ -18,7 +18,8 @@ class LeadController extends Controller
             $this->notify($lead);
         }
 
-        $message = 'Thank you. Your demo request is in.';
+        $message = 'Thank you. Your demo request is in. '
+            .($request->filled('demo_day') || $request->filled('demo_time') ? 'We will confirm the time by email.' : 'We will email you to find a time.');
 
         return $request->expectsJson()
             ? response()->json(['message' => $message])
@@ -36,7 +37,7 @@ class LeadController extends Controller
 
         try {
             $body = "Shop: {$lead->shop_name}\nName: {$lead->name}\nEmail: {$lead->email}\n"
-                ."Phone: {$lead->phone}\nBarbers: {$lead->barbers}\n\n{$lead->message}";
+                .'Demo: '.($lead->wants() ?? 'no time picked')."\nPhone: {$lead->phone}\nBarbers: {$lead->barbers}\n\n{$lead->message}";
 
             Mail::raw($body, fn ($mail) => $mail->to($to)->replyTo($lead->email)->subject('New demo request: '.$lead->shop_name));
         } catch (Throwable $e) {

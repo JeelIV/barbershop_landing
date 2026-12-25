@@ -55,19 +55,19 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Website', 'tagline' => 'Booking website and front-desk panel', 'setup_price' => 499, 'monthly_price' => 49,
                 'items' => ['Website under your shop name', 'Online booking and tracking', 'Front-desk admin panel', 'Invoices and reports', 'Email confirmations']],
             ['name' => 'Website + Staff app', 'tagline' => 'For shops with a team', 'setup_price' => 999, 'monthly_price' => 79, 'highlighted' => true,
-                'items' => ['Everything in Website', 'Staff app for {platforms}', 'Fingerprint lock and dark mode', 'Roles and permissions per person']],
+                'items' => ['Everything in Website', 'Staff app for {platforms}', 'Each barber sees their own bookings', 'Tips and commission added up', 'You decide who sees what']],
             ['name' => 'Custom', 'tagline' => 'Built around how you work', 'setup_price' => 2499, 'monthly_price' => 129, 'price_is_from' => true,
                 'items' => ['Design made for your shop', 'Extra features built to order', 'Help with search listing and content']],
         ]);
 
         $this->list(Faq::class, 'question', [
             ['question' => 'Is there a fee when a new client books?', 'answer' => 'No. {brand} is not a marketplace. There is no per-booking fee and no cut of the haircut.'],
+            ['question' => 'Who owns my client list?', 'answer' => 'You do. It is your shop’s data, and we hand you a copy when you ask.'],
+            ['question' => 'Do my clients need an app?', 'answer' => 'No. They book on your website from any phone or computer, without creating an account.'],
+            ['question' => 'Which phones does the staff app run on?', 'answer' => '{platforms}. The app is for you and your barbers.'],
             ['question' => 'Can clients pay online?', 'answer' => 'Not today. The invoice records how a client paid, and you keep the card terminal you already use.'],
             ['question' => 'Do you send text message reminders?', 'answer' => 'Not today. Confirmations and invoices go by email.'],
-            ['question' => 'Which phones does the staff app run on?', 'answer' => '{platforms}. The app is for you and your barbers.'],
-            ['question' => 'Do my clients need an app?', 'answer' => 'No. They book on your website from any phone or computer, without creating an account.'],
             ['question' => 'I have more than one location. Does that work?', 'answer' => 'Each location runs as its own system today. Tell us how many you have and we will quote them together.'],
-            ['question' => 'Who owns my client list?', 'answer' => 'You do. It is your shop’s data, and we hand you a copy when you ask.'],
         ]);
 
         $this->pages();
@@ -92,6 +92,24 @@ class DatabaseSeeder extends Seeder
             // The heading closes the trailer; each line of the text is the caption of one of its six scenes.
             ['trailer', 'opening', 'Opening: the trailer', null, '{brand}: one system for the whole shop.',
                 "The phone rings. You’re mid-cut.\nYou miss it. That’s \$35 gone.\nNow clients book online while you cut.\nIt lands on your calendar.\nYour barber sees who is next.\nYou see today’s money, and who earned it."],
+            // Ten seconds: the heading and each line of the text are one scene, and the highlight line ends it.
+            ['clients', 'clients', 'Part 1: losing clients', null, 'Your best client just got a haircut.',
+                "Not from you.\nMarcus called. No answer.\nCame in. Shop full.\nTried at night. Closed.\nAnd you never knew.", '−$600 a year. One client, $35 every 3 weeks.'],
+            // It follows by itself. It takes what is lost from the line above, and crosses it out at the end.
+            ['clients-fix', 'clients', 'Part 1: the fix', null, 'Your shop closes. {brand} doesn’t.',
+                "Marcus books on your website.\nAt work.\nOn the bus.\nAt midnight.\nOnly free times show. So no double booking.\nIt lands on your calendar.\nA walk-in? You see who is free.\nOne tap, and it’s booked.\nYour best client just got a haircut.\nFrom you."],
+            // Part 2 is built the same way: ten seconds, then the fix.
+            ['quit', 'quit', 'Part 2: losing your best barber', null, 'Your best barber just quit.',
+                "Over one haircut.\nNine cuts done. You paid for eight.\nYou didn’t notice. Alex did.", '−$1,400 a week. 8 cuts a day, 5 days, $35 each.'],
+            ['quit-fix', 'quit', 'Part 2: the fix', null, 'Paper forgets. {brand} doesn’t.',
+                "Cut finished? One tap.\nThe bill adds itself up, with Alex’s name on it.\nPayday. Alex sees nine. You see nine.\nEvery client is on your list.\nAnd you see today’s money, on your computer or your phone.\nYour best barber is still here."],
+            // Part 3: the small questions of every day. Its fix ends the story.
+            ['more', 'more', 'Part 3: everybody asks you', null, 'Two problems down. Your day has more.',
+                "Can I have Friday off?\nWhat’s my share?\nCan I get a receipt?\nEverybody asks you."],
+            ['more-fix', 'more', 'Part 3: the fix, and the end', null, 'You can’t be everywhere. {brand} can.',
+                "It’s on the calendar.\nIt’s in the app.\nIt’s in your email.\nAnd you? You just cut hair.\nBookings. Barbers. Bills. All in one place."],
+
+            // Told by the three parts now. The choice and the older, longer story are switched off; the six problems fill the Before and After table.
             ['pick', 'pick', 'Choose a problem', null, 'Which of these happens in your shop?', 'Tap one to see how it’s fixed.'],
 
             ['ring', 'problems', 'Problem: the phone', '10:00 AM', 'You’re cutting, so you miss the call.', null,
@@ -143,26 +161,29 @@ class DatabaseSeeder extends Seeder
             Section::firstOrCreate(['key' => $key], [
                 'part' => $part, 'admin_name' => $admin, 'time_label' => $time,
                 'title' => $title, 'body' => $body, 'tag' => $tag, 'answer' => $answer, 'fix' => $fix, 'sort' => $sort + 1,
-                'visible' => $key !== 'next', // said while the barber's app is unlocked; show it to give it a part of its own
+                'visible' => in_array($part, ['opening', 'clients', 'quit', 'more', 'problems'], true),
             ]);
         }
 
         // Normal sections under the journey.
         $sections = [
-            ['key' => 'products', 'admin_name' => 'The four products', 'title' => 'What your shop gets.', 'body' => 'One system, four parts. They all share the same bookings.', 'sort' => 60],
-            ['key' => 'math', 'admin_name' => 'Calculator: what it costs', 'title' => 'What do missed bookings cost you?', 'body' => 'Move the two sliders. These are your numbers, not ours.', 'sort' => 85],
-            ['key' => 'compare', 'admin_name' => 'Before and After table', 'title' => 'Same day, two ways to run it.', 'body' => null],
-            ['key' => 'included', 'admin_name' => 'And that’s not all', 'title' => 'And that’s not all.', 'body' => '{brand} also does the everyday jobs that eat your time.'],
-            ['key' => 'services', 'admin_name' => 'Our setup service', 'title' => 'We set it up for you.', 'body' => 'You keep cutting. We do the computer part.'],
+            ['key' => 'products', 'admin_name' => 'The four products', 'title' => 'What your shop gets.', 'body' => 'Four screens, one booking. Nobody types it twice.', 'sort' => 60],
+            ['key' => 'morning', 'admin_name' => 'The next morning', 'title' => 'Good morning.', 'body' => 'Your website took bookings while you slept.', 'sort' => 65],
+            ['key' => 'included', 'admin_name' => 'The small jobs', 'title' => 'The small jobs, done too.', 'body' => 'Pay, products, hours and reports. {brand} does the adding up.', 'sort' => 70],
+            ['key' => 'reviews', 'admin_name' => 'What shops say', 'title' => 'Hear it from other shops.', 'body' => 'Their shops, their words.', 'sort' => 75],
+            ['key' => 'math', 'admin_name' => 'Calculator: what it costs', 'title' => 'What do missed bookings cost you?', 'body' => 'Move the two sliders. These are your numbers, not ours.', 'sort' => 80],
             ['key' => 'pricing', 'admin_name' => 'Pricing', 'title' => 'One flat price for the shop.',
-                'body' => 'In US dollars. Not priced per barber, and nothing extra when a new client books.'],
-            ['key' => 'faq', 'admin_name' => 'Questions', 'title' => 'Straight answers.', 'body' => null],
-            ['key' => 'demo', 'admin_name' => 'Demo request form', 'title' => 'See it with your shop’s name on it.',
-                'body' => 'Tell us about your shop. We will show you your website and app with your name on them.'],
+                'body' => 'In US dollars. Not priced per barber, and nothing extra when a new client books.', 'sort' => 90],
+            ['key' => 'services', 'admin_name' => 'Our setup service', 'title' => 'We set it up for you.', 'body' => 'This is what the one-time setup pays for. You keep cutting.', 'sort' => 100],
+            ['key' => 'faq', 'admin_name' => 'Questions', 'title' => 'Straight answers.', 'body' => null, 'sort' => 110],
+            ['key' => 'demo', 'admin_name' => 'Demo request form', 'title' => 'Book your demo the way your clients will book a cut.',
+                'body' => 'Pick a time. You will see the website and the app with your shop’s name on them.', 'sort' => 120],
+            // Told by the story now. Switched off: the admin can show it again.
+            ['key' => 'compare', 'admin_name' => 'Before and After table', 'title' => 'Same day, two ways to run it.', 'body' => null, 'sort' => 130, 'visible' => false],
         ];
 
-        foreach ($sections as $sort => $section) {
-            Section::firstOrCreate(['key' => $section['key']], $section + ['sort' => 70 + $sort * 10]);
+        foreach ($sections as $section) {
+            Section::firstOrCreate(['key' => $section['key']], $section);
         }
     }
 
@@ -178,7 +199,7 @@ class DatabaseSeeder extends Seeder
         Page::firstOrCreate(['slug' => 'privacy'], ['title' => 'Privacy policy', 'body' => <<<'HTML'
             <p>This page explains what we do with the details you send through the demo request form.</p>
             <h2>What we collect</h2>
-            <p>Your name, shop name, email, and, if you add them, your phone number, number of barbers and message.</p>
+            <p>Your name, shop name, email, and, if you add them, your phone number, number of barbers, message, and the day and time you picked for the demo with your time zone.</p>
             <h2>Why we collect it</h2>
             <p>To reply to your request and arrange a demo. We do not sell your details or add you to a mailing list you did not ask for.</p>
             <h2>Your choices</h2>

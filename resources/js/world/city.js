@@ -81,7 +81,7 @@ void main() {
 const nearShop = (x, z) => Math.abs(x) < 32 && z > -18 && z < (Math.abs(x) < 18 ? 30 : 22); // an upright screen films from further back
 const nearHome = (x, z, margin) => Math.abs(x - HOME.x) < HOME.w / 2 + margin && Math.abs(z - HOME.z) < HOME.d / 2 + margin;
 
-export function buildCity(scene, { small = false } = {}) {
+export async function buildCity(scene, { small = false }, breathe) {
     const root = group({});
     root.visible = false;
     scene.add(root);
@@ -127,6 +127,7 @@ export function buildCity(scene, { small = false } = {}) {
     [[-11.6, -6.3, 4.9], [-17.2, -11.6, 6.1], [-22.4, -17.2, 4.6], [-27.6, -22.4, 5.8], [6.3, 11.4, 6], [11.4, 16.8, 4.7], [16.8, 22.2, 5.7], [22.2, 27.4, 4.9]]
         .forEach(([x0, x1, h]) => blocks.push([(x0 + x1) / 2, -8.55, x1 - x0 - 0.12, h - 0.12, 7.9]));
     towers(blocks, root);
+    await breathe();
 
     const homeBlock = group({});
     towers([[HOME.x, HOME.z, HOME.w, HOME.h, HOME.d]], homeBlock);
@@ -183,6 +184,7 @@ export function buildCity(scene, { small = false } = {}) {
     pools.computeBoundingSphere();
     root.add(pools);
 
+    await breathe();
     /* ---- Traffic: from up here a car is two lights in front and two behind ---- */
     const lanes = [
         [0, 5.6, 1], [0, 8.6, -1], [0, 5.6, 1], [0, 8.6, -1], // along the main road
@@ -229,6 +231,7 @@ export function buildCity(scene, { small = false } = {}) {
     const ring = mesh(new THREE.CylinderGeometry(80, 80, 17, 72, 1, true), new THREE.MeshBasicMaterial({ map: skyline, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }), { y: 8 }, { cast: false, receive: false });
     ring.renderOrder = -1;
     root.add(ring);
+    await breathe();
 
     /* ---- The shop's own roof and outer walls, which only a camera up here can see ---- */
     const shell = new Builder();
@@ -251,6 +254,7 @@ export function buildCity(scene, { small = false } = {}) {
     const roofRoot = group({});
     shell.build(roofRoot);
     root.add(roofRoot);
+    await breathe();
 
     /* ---- The golden thread: the booking on its way back to the shop ---- */
     const path = new THREE.CatmullRomCurve3([

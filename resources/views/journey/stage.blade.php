@@ -2,7 +2,7 @@
 @php
     $taxLabel = (float) $settings['sales_tax_rate'].'% sample';
     $busy = [
-        'Sam' => ['1:00 PM' => ['Marcus', 'Haircut'], '4:00 PM' => ['Chris', 'Hot towel shave']],
+        'Sam' => ['1:00 PM' => ['Andre', 'Haircut'], '4:00 PM' => ['Chris', 'Hot towel shave']],
         'Alex' => ['1:45 PM' => ['Theo', 'Beard trim'], '3:15 PM' => ['Devon', 'Haircut']],
         'Riley' => ['1:00 PM' => ['Omar', 'Skin fade'], '2:30 PM' => ['Break', '']],
     ];
@@ -75,7 +75,7 @@
     <div class="device pane" data-device="desk">
         <div class="browser cal">
             <div class="browser-bar"><i></i><i></i><i></i><span><b data-bind="domain">yourbarbershop.com</b>/admin</span></div>
-            <div class="cal-top"><b data-bind="shop">Your Barbershop</b><span><x-svg name="calendar-blank"/> Today</span></div>
+            <div class="cal-top"><b data-bind="shop">Your Barbershop</b><span><x-svg name="calendar-blank"/> <span data-cal-day>Today</span></span></div>
             <div class="cal-grid">
                 <span></span>
                 @foreach (array_keys($busy) as $who)<span class="cal-who"><i class="face">{{ $who[0] }}</i>{{ $who }}</span>@endforeach
@@ -94,6 +94,8 @@
                         </div>
                     @endforeach
                 @endforeach
+                {{-- Only the videos show it: a day off takes the whole column, and nobody can book there. --}}
+                <p class="cal-off" data-off aria-hidden="true"><b>Day off</b><small>Nobody can book Riley</small></p>
             </div>
             <div class="pop" data-pop>
                 <p><b><span data-bind="client">Jordan</span>, <span data-bind="service">Skin fade</span></b><small><span data-bind="time">2:30 PM</span> with <span data-bind="barber">Sam</span></small></p>
@@ -118,9 +120,9 @@
                     <b data-bind="client">Jordan</b>
                     <span><span data-bind="time">2:30 PM</span>, <span data-bind="service">Skin fade</span></span>
                 </div>
-                <div class="my-day"><i class="ring"></i><span><b>My day</b><small>3 of 6 finished</small></span></div>
-                <div class="app-row dim"><b>Devon</b><span>3:15 PM, Haircut</span></div>
-                <div class="app-row dim"><b>Chris</b><span>4:00 PM, Hot towel shave</span></div>
+                <div class="my-day"><i class="ring"></i><span><b>My day</b><small data-finished>3 of 6 finished</small></span></div>
+                <div class="app-row dim"><b>Devon</b><span>3:15 PM, Haircut</span><em class="pill ok">Done</em></div>
+                <div class="app-row dim"><b>Chris</b><span>4:00 PM, Hot towel shave</span><em class="pill ok">Done</em></div>
             </div>
             <div class="app-view" data-view="appointments">
                 <p class="app-hello">Appointments</p>
@@ -142,6 +144,16 @@
                 <div class="app-row"><x-svg name="chart-bar"/><b>My earnings and tips</b></div>
                 <div class="app-row"><x-svg name="clock"/><b>My working hours</b></div>
                 <div class="app-row"><x-svg name="moon"/><b>Dark mode</b></div>
+            </div>
+            {{-- Only the videos open this one: what a barber has earned, as the app adds it up. --}}
+            <div class="app-view" data-view="earnings">
+                <p class="app-hello">Staff Report</p>
+                <div class="earned" data-earned>
+                    <p class="earned-total"><small>Total Earning</small><b>$166.00</b><span>Today · sample data</span></p>
+                    <p><span>Service Commission</span><b>$126.00</b></p>
+                    <p><span>Product Commission</span><b>$1.80</b></p>
+                    <p><span>Tip</span><b>$38.20</b></p>
+                </div>
             </div>
             <div class="app-view" data-view="sale">
                 <p class="app-hello">New sale</p>
@@ -180,7 +192,7 @@
             <div class="browser-bar"><i></i><i></i><i></i><span><b data-bind="domain">yourbarbershop.com</b>/admin</span></div>
             <div class="view" data-screen="total">
                 <p class="pos-title">Checkout<small>from <span data-bind="client">Jordan</span>’s booking</small></p>
-                <p class="row"><span><b data-bind="service">Skin fade</b><small>by <span data-bind="barber">Sam</span></small></span><em>$<span data-bind="price">35</span>.00</em></p>
+                <p class="row"><span><b data-bind="service">Skin fade</b><small data-by>by <span data-bind="barber">Sam</span></small></span><em>$<span data-bind="price">35</span>.00</em></p>
                 <div class="pick-line"><span>Product</span><button type="button" data-pomade aria-pressed="false">Pomade, $18</button></div>
                 <div class="pick-line">
                     <span>Tip</span>
@@ -192,6 +204,16 @@
                     <div><dt>Tip</dt><dd>$<span data-bind="tip">0.00</span></dd></div>
                     <div class="total" data-at="total"><dt>Total</dt><dd>$<span data-bind="total">37.80</span></dd></div>
                 </dl>
+            </div>
+            {{-- Only the videos open this one: everybody who comes to the shop, on the shop's own list. --}}
+            <div class="view" data-screen="clients">
+                <p class="pos-title">Customers<small>Your list · sample data</small></p>
+                <div class="clients" data-clients>
+                    <p class="clients-head"><span>Name</span><span>Phone</span><span>Status</span></p>
+                    @foreach (['Ray' => '0117', 'Marcus' => '0142', 'Chris' => '0163', 'Dana' => '0128', 'Devon' => '0185', 'Theo' => '0139'] as $who => $number)
+                        <p><b><i class="face">{{ $who[0] }}</i>{{ $who }}</b><span>(555) 555-{{ $number }}</span><em>Active</em></p>
+                    @endforeach
+                </div>
             </div>
             <div class="view" data-screen="invoice">
                 <div class="pick-line">
@@ -209,7 +231,7 @@
                         <div class="total"><dt>Total</dt><dd>$<span data-bind="total">43.05</span></dd></div>
                     </dl>
                     <span class="r-meta">Paid by <span data-bind="method">Cash</span></span>
-                    <span class="r-actions"><span><x-svg name="envelope-simple"/> Email</span><span><x-svg name="receipt"/> PDF</span></span>
+                    <span class="r-actions"><span data-mail><x-svg name="envelope-simple"/> <span>Email</span></span><span><x-svg name="receipt"/> PDF</span></span>
                 </div>
             </div>
         </div>
@@ -233,13 +255,13 @@
                 <p class="pos-title">Reports<small>Today · sample data</small></p>
                 <div class="kpis">
                     <div data-at="money"><small>Total Revenue</small><b>$<span data-bind="today">447</span></b></div>
-                    <div><small>Total Appointment</small><b>12</b></div>
+                    <div><small>Total Appointment</small><b data-bind="cuts">12</b></div>
                     <div><small>Total Tips</small><b>$<span data-bind="tips">63.25</span></b></div>
                 </div>
                 <div class="by-barber">
                     <p class="by-title">Revenue by barber</p>
-                    @foreach (['Sam' => 215, 'Alex' => 146, 'Riley' => 86] as $who => $made)
-                        <p><span><i class="face">{{ $who[0] }}</i>{{ $who }}</span><em>$<span data-earn="{{ $who }}">{{ $made }}</span></em></p>
+                    @foreach (['Sam' => [6, 215], 'Alex' => [4, 146], 'Riley' => [2, 86]] as $who => [$cuts, $made])
+                        <p><span data-who="{{ $who }}"><i class="face">{{ $who[0] }}</i>{{ $who }}</span><small data-cuts="{{ $who }}">{{ $cuts }} cuts</small><em>$<span data-earn="{{ $who }}">{{ $made }}</span></em></p>
                     @endforeach
                 </div>
             </div>

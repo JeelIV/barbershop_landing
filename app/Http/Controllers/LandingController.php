@@ -9,7 +9,8 @@ class LandingController extends Controller
 {
     public function index()
     {
-        return view('landing', Site::content());
+        // Whoever runs the site also sees how a part looks that is still empty for visitors.
+        return view('landing', Site::content() + ['preview' => app()->isLocal() || auth()->check()]);
     }
 
     public function page(string $slug)

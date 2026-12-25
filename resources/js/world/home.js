@@ -1,4 +1,4 @@
-// Jordan's living room at night, and Jordan on the sofa with a phone.
+// A living room at night, and somebody on the sofa with a phone: Jordan in the long story, Marcus in the short one.
 // No real lamps are added: one more light would make every material on the page rebuild itself in the middle of
 // the film. The warm floor lamp and the pale light of the phone are worked out inside these materials instead.
 import { THREE, Builder, mat, mesh, group, boxGeo, glow, contact, canvasTexture, fitText, detail } from './kit.js';
@@ -9,7 +9,7 @@ import { HOME, WINDOW } from './city.js';
 /* The room sits behind the warm window of Jordan's building. Everything below is measured from its floor. */
 export const ROOM = new THREE.Vector3(HOME.x, 6, HOME.z - 0.1);
 
-export function buildHome(scene) {
+export async function buildHome(scene, seated, breathe) {
     const root = group({ x: ROOM.x, y: ROOM.y, z: ROOM.z });
     root.visible = false;
     scene.add(root);
@@ -83,6 +83,7 @@ export function buildHome(scene) {
     still.slab(left - 0.06, right + 0.06, head, head + 0.07, 2.45, 2.62, trim, 0.02, soft);
     [left, (left + right) / 2, right].forEach((x) => still.slab(x - 0.03, x + 0.03, sill, head, 2.5, 2.57, trim, 0.01, soft));
     still.slab(left, right, head - 0.46, head - 0.42, 2.5, 2.57, trim, 0.01, soft);
+    await breathe();
     /* Curtains and their rod */
     still.cyl(0.018, 0.018, WINDOW.w + 0.9, dark, { x: (left + right) / 2, y: head + 0.16, z: 2.4, rz: Math.PI / 2 }, 10, soft);
     [left - 0.2, right + 0.2].forEach((x) => [-0.13, 0, 0.13].forEach((dx, i) => still.box(0.16, head + 0.1, 0.07, cloth, { x: x + dx, y: (head + 0.1) / 2, z: 2.4 + (i % 2) * 0.03 }, 0.035, soft)));
@@ -128,6 +129,7 @@ export function buildHome(scene) {
     const rug = mesh(new THREE.PlaneGeometry(3.4, 2.3), lit(new THREE.MeshStandardMaterial({ map: rugMap, roughness: 1 })), { x: 0, y: 0.012, z: -0.05, rx: -Math.PI / 2 }, { cast: false });
     root.add(rug);
 
+    await breathe();
     /* Side table with a mug, at the arm of the sofa */
     still.cyl(0.33, 0.33, 0.05, walnut, { x: -1.78, y: 0.66, z: 0.68 }, 28, soft);
     still.cyl(0.03, 0.03, 0.62, dark, { x: -1.78, y: 0.34, z: 0.68 }, 10, soft);
@@ -145,6 +147,7 @@ export function buildHome(scene) {
     /* Plant by the window */
     houseplant(still, { x: 2.5, z: 1.95, s: 1.05 }, { pot, leaf, dark: leaf, earth: dark, opts: soft });
 
+    await breathe();
     /* Low shelf with books on one side, pictures on the other walls */
     still.slab(-3, -2.66, 0.0, 0.72, -1.2, 0.5, walnut, 0.02, soft);
     for (let i = 0; i < 13; i++) still.box(0.2, 0.24 + (i % 3) * 0.05, 0.07, page[i % 4], { x: -2.8, y: 0.72 + (0.24 + (i % 3) * 0.05) / 2, z: -1.08 + i * 0.085 }, 0.008, soft);
@@ -174,7 +177,9 @@ export function buildHome(scene) {
     still.slab(1.55, 2.55, 0, 2.2, -2.5, -2.46, walnut, 0.01, soft);
     still.ball(0.035, trim, { x: 1.68, y: 1.05, z: -2.43 }, 10, soft);
 
+    await breathe();
     still.build(root);
+    await breathe();
 
     /* ---- Jordan ---- the same face and clothes as in the shop */
     const body = person({
@@ -182,6 +187,7 @@ export function buildHome(scene) {
         arms: [-1, 1].map((side) => [[side * 0.23, 1.25, 0], [side * 0.29, 0.99, 0.13], [side * 0.085, 1.1, 0.39]]),
         legs: [-1, 1].map((side) => [[side * 0.11, 0.73, 0], [side * 0.14, 0.72, 0.45], [side * 0.14, 0.14, 0.53]]),
     });
+    await breathe();
     const screenDraw = (ctx, w, h) => {
         ctx.fillStyle = '#f7f3ea';
         ctx.fillRect(0, 0, w, h);
@@ -207,16 +213,20 @@ export function buildHome(scene) {
     body.shoulders.add(group({ y: 1.19 - body.shoulders.position.y, z: 0.42, rx: 0.55 },
         mesh(boxGeo(0.16, 0.28, 0.022, 0.012), dark, {}, soft),
         mesh(new THREE.PlaneGeometry(0.142, 0.256), screenMat, { z: -0.013, ry: Math.PI }, soft)));
-    /* Jordan's own copies of the shared materials, so this room's lamp can light them. */
+    /* Their own copies of the shared materials, so this room's lamp can light them. */
     const own = new Map();
-    body.root.traverse((o) => {
+    const lamplit = (o) => {
         if (!o.isMesh || !o.material.isMeshStandardMaterial || o.material === dark) return;
         if (!own.has(o.material)) own.set(o.material, lit(o.material.clone()));
         o.material = own.get(o.material);
         o.castShadow = false;
-    });
+    };
+    body.root.traverse(lamplit);
     const jordan = group({ z: 0.86, ry: Math.PI }, body.root, contact(0.7, 0.5, 0, 0.45, 0.03));
-    root.add(jordan);
+    const twin = seated.twin();
+    twin.root.traverse(lamplit);
+    const marcus = group({ z: 0.86, ry: Math.PI }, twin.root, contact(0.7, 0.5, 0, 0.45, 0.03));
+    root.add(jordan, marcus);
 
     const phoneGlow = glow('#a9c8ff', 0.75, { x: 0, y: 1.22, z: 0.46 }, 0);
     root.add(phoneGlow);
@@ -224,13 +234,17 @@ export function buildHome(scene) {
     return {
         setShop(name) { state.name = name; screenMap.redraw(); },
         setAccent(hex) { state.accent = hex; screenMap.redraw(); },
-        /** What Jordan is doing: lift raises the phone from the lap, screen lights it. null leaves the room out. */
+        /** What they are doing: lift raises the phone from the lap, screen lights it. marcus: it is Marcus who lives here.
+            null leaves the room out. */
         direct(act, t) {
             root.visible = !!act;
             if (!act) return;
             const lift = act.lift ?? 1;
             const screen = act.screen ?? 1;
             const breath = Math.sin(t * 1.7);
+            marcus.visible = Boolean(act.marcus);
+            jordan.visible = !act.marcus;
+            if (act.marcus) twin.update(t, lift);
             body.shoulders.rotation.x = (1 - lift) * 0.5 + breath * 0.008;
             body.head.rotation.set(0.04 + lift * 0.25 + Math.sin(t * 0.8) * 0.02, (1 - lift) * 0.45 + Math.sin(t * 0.33) * 0.04, 0);
             screenMat.color.setScalar(0.03 + screen * 0.97);

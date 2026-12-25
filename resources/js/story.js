@@ -179,7 +179,7 @@ export function createStory({ move, aim }) {
         }
         const width = Math.min(vw - (pane ? 20 : 28), pane ? 440 : 360);
         Object.assign(d.style, { width: `${width}px`, height: 'auto' });
-        const cap = $('.beat.on .cap', filmLayer);
+        const cap = $('.beat.on :is(.cap, .cine.aside)', filmLayer);
         const back = $('[data-film-back]');
         const top = back && !back.hidden ? 132 : vh < 700 ? 74 : 86;
         const room = (cap ? cap.getBoundingClientRect().top : vh * 0.66) - 8 - top;
@@ -196,7 +196,7 @@ export function createStory({ move, aim }) {
             const name = state.device ?? 'phone';
             const first = shownOn !== name;
             /* Anything that changes how tall the screen is. */
-            const signature = [name, state.name, state.view, state.sent, state.made, state.pop, state.locked, state.phone].join();
+            const signature = [name, state.name, state.view, state.taken === 'gone', state.sent, state.made, state.pop, state.locked, state.phone].join();
             const moved = shown !== signature;
             shown = signature;
             screens.film(name, state);
@@ -582,14 +582,14 @@ export function createStory({ move, aim }) {
         const made = [];
         const parts = new Map(stops.map((s) => [s.dataset.stop, wordsOf(s)]));
         const past = keepBelow(() => {
-            for (const { beats, next, cut, arrive: waits, story } of films) {
+            for (const { beats, next, then, cut, arrive: waits, story, front } of films) {
                 const present = beats.map((k) => stops.find((s) => s.dataset.stop === k)).filter(Boolean);
                 if (!present.length) continue;
                 const [first, ...others] = present;
                 const key = first.dataset.stop;
                 present.forEach((s, chapter) => inside.set(s.dataset.stop, { stop: key, chapter }));
                 made.push({
-                    key, next, cut, story,
+                    key, next, then, cut, story, front,
                     doors: present.map((s) => $('.doors', s)).find(Boolean),
                     beats: present.map((s) => parts.get(s.dataset.stop)),
                 });
@@ -599,7 +599,7 @@ export function createStory({ move, aim }) {
                     other.remove();
                 }
                 first.classList.add('filmed');
-                tale.push(first);
+                if (!front) tale.push(first);
             }
             /* With problems to choose from, the page starts without the story. */
             folded = keys.includes('pick');
@@ -618,13 +618,14 @@ export function createStory({ move, aim }) {
         return { films: made, parts };
     }
 
-    function goTo(key) {
+    /* moment: a product that is shown somewhere inside that part. */
+    function goTo(key, moment) {
         const part = inside.get(key); // a point that is a part of a film is reached through that film
         if (part && folded) fold(false);
         const i = keys.indexOf(part ? part.stop : key);
         if (i < 0) return;
         /* A link to a part of a video plays it from there, even if it has been seen. */
-        if (part) film?.ask(part.stop, part.chapter);
+        if (part) film?.ask(part.stop, part.chapter, moment);
         jumping = i !== active;
         upwards = false;
         /* Already standing on that film: only the part changes. */
@@ -641,7 +642,7 @@ export function createStory({ move, aim }) {
         const target = document.getElementById(id);
         if (!target && !inside.has(part)) return;
         e.preventDefault();
-        if (inside.has(part)) goTo(part);
+        if (inside.has(part)) goTo(part, link.dataset.moment);
         else if (target.dataset.stop) goTo(target.dataset.stop);
         else travel(target.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0));
     });
@@ -688,7 +689,8 @@ export function createStory({ move, aim }) {
         phone: filmPhone,
         get keys() { return keys; },
         regroup,
-        frame,
+        /** The shop has been drawn. Without motion that is once for each point: only now is the label's place known. */
+        frame() { if (calm) box = null; frame(); },
         goTo,
         attachFilm(next) {
             film = next;

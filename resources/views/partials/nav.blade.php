@@ -9,10 +9,8 @@
             @endif
         </a>
         <nav aria-label="Sections">
-            @foreach (['stop-pick' => 'Problems', 'products' => 'What you get', 'pricing' => 'Pricing', 'faq' => 'Questions'] as $anchor => $label)
-                @if (in_array(str_replace('stop-', '', $anchor), $keys) && ($anchor !== 'pricing' || $settings['show_pricing']))
-                    <a href="#{{ $anchor }}" data-jump @class(['nav-price' => $anchor === 'pricing'])>{{ $label }}</a>
-                @endif
+            @foreach ($menu as $anchor => $label)
+                <a href="#{{ $anchor }}" data-jump data-here="{{ ['stop-clients' => 'story', 'products' => 'products morning included reviews', 'pricing' => 'math pricing services'][$anchor] ?? $anchor }}" @class(['nav-price' => $anchor === 'pricing'])>{{ $label }}</a>
             @endforeach
         </nav>
         <a class="btn btn-brass btn-sm" href="#demo">{{ $settings['cta_label'] }}</a>

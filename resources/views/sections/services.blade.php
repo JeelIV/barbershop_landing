@@ -1,6 +1,7 @@
-<section id="services" class="sec services dark">
+{{-- What the setup fee pays for: four knots on the thread. --}}
+<section id="services" class="sec services day">
     <div class="wrap">
-        <div class="window night">
+        @include('partials.thread')
         @include('partials.head')
         <ol class="path" data-reveal>
             @foreach ($offerings as $offering)
@@ -11,6 +12,5 @@
                 </li>
             @endforeach
         </ol>
-        </div>
     </div>
 </section>

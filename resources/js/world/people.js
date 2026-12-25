@@ -191,8 +191,12 @@ function hairdo(b, style, color, skin) {
 
 const BEARD = [[0, -0.32], [15, -0.32], [25, -0.37], [42, -0.47], [57, -0.36], [67, -0.1], [74, 0.02], [81, -0.08], [90, -0.42], [106, -0.72], [180, -0.9]];
 
+/* What a face says: how much higher the brows are at their inner end, and how far the corners of the mouth go up. */
+const MOODS = { content: [0, 0.0145], cross: [-0.0105, -0.011], sorry: [0.0095, -0.009] };
+
 /** A head with a face. Built around its own centre, so it can turn and nod. */
-export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, eyes = '#5a3a22' }) {
+export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, eyes = '#5a3a22', mood = 'content' }) {
+    const [brows, corners] = MOODS[mood];
     const b = new Builder();
     const s = tone(skin, 0.62);
     const h = tone(hair, 0.85);
@@ -218,7 +222,7 @@ export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, e
         lid.scale(1.13, 0.96, 0.6);
         b.add(lid, s, { x, y: 0.0105, z: 0.1468, rx: 0.16 });
         /* Brow: an arch, thinner at its outer end */
-        const brow = wire([[0.03, 0.0485, 0.1625], [0.046, 0.0565, 0.1605], [0.066, 0.0585, 0.1525], [0.09, 0.0505, 0.1385]].map(([bx, by, bz]) => [side * bx, by, bz]), style === 'long' || style === 'bun' ? 0.0046 : 0.0068, 10, 7);
+        const brow = wire([[0.03, 0.0485, 0.1625], [0.046, 0.0565, 0.1605], [0.066, 0.0585, 0.1525], [0.09, 0.0505, 0.1385]].map(([bx, by, bz]) => [side * bx, by + brows * (1.4 - bx / 0.043), bz]), style === 'long' || style === 'bun' ? 0.0046 : 0.0068, 10, 7);
         b.add(brow, h);
     });
     if (style === 'long' || style === 'bun') [-1, 1].forEach((side) => b.add(wire([[0.03, 0.021, 0.161], [0.046, 0.0315, 0.1615], [0.066, 0.031, 0.157], [0.091, 0.0195, 0.1445]].map(([x, y, z]) => [side * x, y, z]), 0.0031, 10, 6), DARK()));
@@ -226,8 +230,9 @@ export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, e
     b.add(squash(0.0145, 0.85, 2, 0.9, 12), s, { y: -0.008, z: 0.1575, rx: -0.16 });
     b.add(squash(0.0215, 0.94, 0.84, 1, 14), s, { y: -0.034, z: 0.1655 });
     [-1, 1].forEach((side) => b.add(squash(0.0115, 1, 0.8, 0.9, 10), s, { x: side * 0.0165, y: -0.0375, z: 0.157 }));
-    /* A small smile */
-    b.add(wire([[-0.037, -0.0665, 0.1465], [-0.019, -0.0775, 0.1535], [0, -0.081, 0.1555], [0.019, -0.0775, 0.1535], [0.037, -0.0665, 0.1465]], 0.0042, 14, 6), lip);
+    /* The mouth: usually a small smile */
+    const [middle, bend] = [mood === 'content' ? -0.081 : -0.07, (x) => corners * (x / 0.037) ** 2];
+    b.add(wire([[-0.037, 0.1465], [-0.019, 0.1535], [0, 0.1555], [0.019, 0.1535], [0.037, 0.1465]].map(([x, z]) => [x, middle + bend(x), z]), 0.0042, 14, 6), lip);
     hairdo(b, style, hair, skin);
     if (beard) {
         const dark = new THREE.Color(hair);
@@ -246,6 +251,62 @@ export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, e
     return g;
 }
 
+/* One arm, from the shoulder to the fingers: a sleeve down to the elbow, or a hoodie's down to the wrist. */
+function limb(b, { s, top, seam, wear, grip }, [from, mid, to], side) {
+    const along = (a, z, k) => [0, 1, 2].map((n) => a[n] + (z[n] - a[n]) * k);
+    if (wear === 'hoodie') {
+        const cuff = along(mid, to, 0.86);
+        bone(b, top, from, mid, 0.08, 0.066);
+        bone(b, top, mid, cuff, 0.066, 0.05);
+        bone(b, seam, along(mid, to, 0.8), cuff, 0.052, 0.05);
+    } else {
+        const sleeve = along(from, mid, 0.82);
+        bone(b, top, from, sleeve, 0.078, 0.064);
+        bone(b, seam, along(from, mid, 0.77), sleeve, 0.0665, 0.0655);
+        bone(b, s, sleeve, mid, 0.05, 0.047);
+        bone(b, s, mid, to, 0.047, 0.033);
+    }
+    hand(b, s, to, side, [0, 1, 2].map((n) => to[n] - mid[n]), grip);
+}
+
+/** Two arms, each turning at its own shoulder. With several pairs, one person can be caught in several moments. */
+export function pairOfArms({ skin, shirt, wear = 'tee', grip = 0.35 }, arms) {
+    const look = { s: tone(skin, 0.62), top: tone(shirt), seam: tone(blend(shirt, '#101018', 0.24)), wear, grip };
+    return arms.map(([from, mid, to], i) => {
+        const [ox, oy] = [from[0] * 0.88, from[1] - 0.02];
+        const b = new Builder();
+        limb(b, look, [[0, 0, from[2]], [mid[0] - ox, mid[1] - oy, mid[2]], [to[0] - ox, to[1] - oy, to[2]]], i ? 1 : -1);
+        const pivot = group({ x: ox, y: oy });
+        b.build(pivot);
+        return pivot;
+    });
+}
+
+/** A barber's apron, over whatever the person is wearing. */
+export function putApron(b, color, { hipY = 0.96, tall = 0.6 } = {}) {
+    const front = tone(color, 0.6);
+    b.box(0.3, tall * 0.5, 0.03, front, { y: hipY + tall * 0.55, z: 0.162 }, 0.014);
+    b.box(0.37, 0.5, 0.03, front, { y: hipY - 0.12, z: 0.165 }, 0.014);
+    [-1, 1].forEach((side) => b.box(0.028, tall * 0.34, 0.02, front, { x: side * 0.11, y: hipY + tall * 0.9, z: 0.145, rz: side * 0.12, rx: -0.14 }));
+    b.box(0.39, 0.026, 0.034, tone('#d0a54e', 0.4), { y: hipY + 0.05, z: 0.165 }, 0.006);
+    /* Pockets with the tools of the trade sticking out */
+    b.box(0.14, 0.12, 0.016, tone(blend(color, '#ffffff', 0.13), 0.6), { x: -0.068, y: hipY + tall * 0.6, z: 0.184 }, 0.006);
+    b.box(0.28, 0.17, 0.016, tone(blend(color, '#ffffff', 0.13), 0.6), { y: hipY - 0.13, z: 0.186 }, 0.006);
+    comb(b, { x: -0.105, y: hipY + tall * 0.6 + 0.07, z: 0.18, rz: Math.PI / 2 }, { color: tone('#c63d32', 0.35), long: 0.15 });
+    scissors(b, { x: -0.052, y: hipY + tall * 0.6 + 0.02, z: 0.182, rz: Math.PI }, 0.13);
+}
+
+/* A body from the hips up: [how wide, how far up]. */
+const TRUNK = [[0.17, 0], [0.165, 0.2], [0.185, 0.5], [0.232, 0.76], [0.25, 0.9], [0.21, 1.0]];
+/** A piece of clothing round it, `out` further than the shirt, from one height to another. */
+export function trunk(tall, out, from, to) {
+    const wide = (y) => { const i = Math.max(TRUNK.findIndex(([, at]) => at >= y), 1); const [[a, ya], [b, yb]] = [TRUNK[i - 1], TRUNK[i]]; return a + (b - a) * ((y - ya) / (yb - ya)); };
+    const heights = [from, ...TRUNK.map(([, y]) => y).filter((y) => y > from && y < to), to];
+    const g = lathe([[wide(from) - 0.01, from * tall], ...heights.map((y) => [wide(y) + out, y * tall]), [wide(to) - 0.03, to * tall + 0.008]], 28);
+    g.scale(1.06, 1, 0.68);
+    return g;
+}
+
 /**
  * A whole person facing +z. arms and legs are [joint, middle, end] points for each side.
  * Legs can be returned as separate pivots, so the people on the pavement can walk.
@@ -254,7 +315,7 @@ export function head({ skin, hair = '#2b1d16', style = 'short', beard = false, e
  * wear: tee, shirt (collar and buttons) or hoodie. grip: how far the hands are closed. towel: over a barber's shoulder.
  */
 export function person({ skin, shirt, trousers = '#35496e', shoes = '#17191f', hair, style, beard, eyes,
-    hipY = 0.96, shoulderY = 1.56, headY = 1.88, arms, legs, apron, wear = 'tee', walking = false, loose = false, swing = false, grip = 0.35, towel, bag }) {
+    hipY = 0.96, shoulderY = 1.56, headY = 1.88, arms, legs, apron, mood, wear = 'tee', walking = false, loose = false, swing = false, grip = 0.35, towel, bag }) {
     const root = group({});
     const b = new Builder();
     const s = tone(skin, 0.62);
@@ -263,7 +324,7 @@ export function person({ skin, shirt, trousers = '#35496e', shoes = '#17191f', h
     const bottom = tone(trousers, 0.85);
     const tall = shoulderY - hipY;
 
-    const profile = [[0.001, -0.02], [0.17, 0], [0.165, 0.2], [0.185, 0.5], [0.232, 0.76], [0.25, 0.9], [0.21, 1.0], [0.1, 1.08], [0.001, 1.1]];
+    const profile = [[0.001, -0.02], ...TRUNK, [0.1, 1.08], [0.001, 1.1]];
     const torso = lathe(profile.map(([x, y]) => [x, y * tall]), 28);
     torso.scale(1.06, 1, 0.68);
     b.add(torso, top, { y: hipY });
@@ -292,18 +353,7 @@ export function person({ skin, shirt, trousers = '#35496e', shoes = '#17191f', h
     } else {
         b.add(new THREE.TorusGeometry(0.08, 0.014, 8, 26), seam, { y: neckY, z: 0.002, rx: Math.PI / 2 - 0.14 });
     }
-    if (apron) {
-        const front = tone(apron, 0.6);
-        b.box(0.3, tall * 0.5, 0.03, front, { y: hipY + tall * 0.55, z: 0.162 }, 0.014);
-        b.box(0.37, 0.5, 0.03, front, { y: hipY - 0.12, z: 0.165 }, 0.014);
-        [-1, 1].forEach((side) => b.box(0.028, tall * 0.34, 0.02, front, { x: side * 0.11, y: hipY + tall * 0.9, z: 0.145, rz: side * 0.12, rx: -0.14 }));
-        b.box(0.39, 0.026, 0.034, tone('#d0a54e', 0.4), { y: hipY + 0.05, z: 0.165 }, 0.006);
-        /* Pockets with the tools of the trade sticking out */
-        b.box(0.14, 0.12, 0.016, tone(blend(apron, '#ffffff', 0.13), 0.6), { x: -0.068, y: hipY + tall * 0.6, z: 0.184 }, 0.006);
-        b.box(0.28, 0.17, 0.016, tone(blend(apron, '#ffffff', 0.13), 0.6), { y: hipY - 0.13, z: 0.186 }, 0.006);
-        comb(b, { x: -0.105, y: hipY + tall * 0.6 + 0.07, z: 0.18, rz: Math.PI / 2 }, { color: tone('#c63d32', 0.35), long: 0.15 });
-        scissors(b, { x: -0.052, y: hipY + tall * 0.6 + 0.02, z: 0.182, rz: Math.PI }, 0.13);
-    }
+    if (apron) putApron(b, apron, { hipY, tall });
     if (towel) {
         const cloth = tone(towel, 0.85);
         const stripe = tone('#fbf6ea', 0.85);
@@ -327,29 +377,10 @@ export function person({ skin, shirt, trousers = '#35496e', shoes = '#17191f', h
     const pivotY = shoulderY - 0.05;
     const reach = loose ? new Builder() : b;
     const armPivots = [];
-    arms?.forEach(([from, mid, to], i) => {
-        const side = i ? 1 : -1;
-        const own = swing ? new Builder() : reach;
-        const [ox, oy] = swing ? [from[0] * 0.88, from[1] - 0.02] : [0, loose ? pivotY : 0];
-        [from, mid, to] = [[from[0] * 0.88, from[1] - 0.02, from[2]], mid, to].map(([x, y, z]) => [x - ox, y - oy, z]);
-        const sleeve = [0, 1, 2].map((n) => from[n] + (mid[n] - from[n]) * 0.82);
-        if (wear === 'hoodie') {
-            const cuff = [0, 1, 2].map((n) => mid[n] + (to[n] - mid[n]) * 0.86);
-            bone(own, top, from, mid, 0.08, 0.066);
-            bone(own, top, mid, cuff, 0.066, 0.05);
-            bone(own, seam, [0, 1, 2].map((n) => mid[n] + (to[n] - mid[n]) * 0.8), cuff, 0.052, 0.05);
-        } else {
-            bone(own, top, from, sleeve, 0.078, 0.064);
-            bone(own, seam, [0, 1, 2].map((n) => from[n] + (mid[n] - from[n]) * 0.77), sleeve, 0.0665, 0.0655);
-            bone(own, s, sleeve, mid, 0.05, 0.047);
-            bone(own, s, mid, to, 0.047, 0.033);
-        }
-        hand(own, s, to, side, [0, 1, 2].map((n) => to[n] - mid[n]), grip);
-        if (!swing) return;
-        const pivot = group({ x: ox, y: oy });
-        own.build(pivot);
-        root.add(pivot);
-        armPivots.push(pivot);
+    if (swing) pairOfArms({ skin, shirt, wear, grip }, arms).forEach((pivot) => { root.add(pivot); armPivots.push(pivot); });
+    else arms?.forEach(([from, mid, to], i) => {
+        const points = [[from[0] * 0.88, from[1] - 0.02, from[2]], mid, to].map(([x, y, z]) => [x, y - (loose ? pivotY : 0), z]);
+        limb(reach, { s, top, seam, wear, grip }, points, i ? 1 : -1);
     });
     let shoulders = null;
     if (loose) {
@@ -379,10 +410,18 @@ export function person({ skin, shirt, trousers = '#35496e', shoes = '#17191f', h
     });
 
     b.build(root);
-    const face = head({ skin, hair, style, beard, eyes });
-    face.position.set(0, headY, 0.01);
+    const face = group({ y: headY, z: 0.01 }, head({ skin, hair, style, beard, eyes, mood }));
     root.add(face);
-    return { root, head: face, legs: pivots, shoulders, arms: armPivots };
+    /* The same person at another moment, with a new mood or a new haircut. `as` says what differs, the first time. */
+    const moments = new Map([['', face.children[0]]]);
+    const change = (name, as) => {
+        if (as) {
+            moments.set(name, head({ skin, hair, style, beard, eyes, mood, ...as }));
+            face.add(moments.get(name));
+        }
+        moments.forEach((one, at) => { one.visible = at === name; });
+    };
+    return { root, head: face, change, legs: pivots, shoulders, arms: armPivots };
 }
 
 export const standingLegs = (spread = 0.11, hipY = 0.96) => [-1, 1].map((side) => [[side * 0.1, hipY, 0], [side * spread, hipY * 0.52, 0.015], [side * spread, 0.14, 0]]);

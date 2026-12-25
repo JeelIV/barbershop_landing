@@ -305,10 +305,11 @@ export function buildExterior(scene) {
     /* The other side of the road, for somebody looking out from inside the shop. From the pavement it is behind the camera. */
     const across = group({ x: 1, z: 13.6, ry: Math.PI });
     across.visible = false;
-    row([
-        [-14.4, -8.8, 5.8, '#c8b7a3', '#62506e', 'MUSIC'], [-8.8, -3.4, 4.8, '#d6a27f', '#3f6b5f', 'BOOKS'], [-3.4, 2.2, 6.0, '#9fb0c4', '#a3442c', 'PIZZA'],
-        [2.2, 7.6, 4.9, '#d9c38f', '#7d4a37', 'CAFE'], [7.6, 13.2, 5.9, '#b6bd93', '#41608f', 'FLOWERS'],
-    ], across);
+    row([[-14.4, -8.8, 5.8, '#c8b7a3', '#62506e', 'MUSIC'], [-8.8, -3.4, 4.8, '#d6a27f', '#3f6b5f', 'BOOKS'], [7.6, 13.2, 5.9, '#b6bd93', '#41608f', 'FLOWERS']], across);
+    /* These two make room when the story needs another barber there (rival.js). */
+    const middle = group({});
+    row([[-3.4, 2.2, 6.0, '#9fb0c4', '#a3442c', 'PIZZA'], [2.2, 7.6, 4.9, '#d9c38f', '#7d4a37', 'CAFE']], middle);
+    across.add(middle);
     root.add(across);
 
     still.build(root);
@@ -347,7 +348,7 @@ export function buildExterior(scene) {
     ];
 
     /* After hours: someone at the locked door, looking to book */
-    const lateBody = walker({ shirt: '#7a5aa6', trousers: '#2b3550', skin: '#c99274', hair: '#4a2a1a', style: 'bun', wear: 'hoodie',
+    const lateBody = walker({ mood: 'sorry', shirt: '#7a5aa6', trousers: '#2b3550', skin: '#c99274', hair: '#4a2a1a', style: 'bun', wear: 'hoodie',
         arms: [[[-0.25, 1.52, 0], [-0.32, 1.22, -0.02], [-0.33, 0.93, 0.09]], [[0.25, 1.52, 0], [0.34, 1.22, 0.07], [0.2, 1.31, 0.3]]] }, 2.3, 1, 0, 3.1);
     const late = lateBody.g;
     late.rotation.y = -0.35;
@@ -418,6 +419,8 @@ export function buildExterior(scene) {
             state.act = act;
             showClosed();
             cars.forEach((c) => { c.g.visible = !act?.still; }); // nothing drives across a quiet moment
+            walkers.forEach((w) => { w.g.visible = !act?.alone; }); // ... and nobody is mistaken for the client
+            middle.visible = !act?.rival;
             pale.forEach((m, i) => m.color.copy(paleTint[i]).multiplyScalar(1 - (act?.deep ?? 0) * 0.82));
             blindMat.opacity = act?.shut ?? 0;
             blinds.forEach((pane) => { pane.visible = blindMat.opacity > 0; });

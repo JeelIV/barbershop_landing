@@ -47,6 +47,8 @@ class LeadResource extends Resource
             TextInput::make('email')->disabled(),
             TextInput::make('phone')->disabled(),
             TextInput::make('barbers')->disabled(),
+            TextInput::make('wants')->label('Wants the demo')->disabled()->dehydrated(false)->placeholder('No time picked')
+                ->formatStateUsing(fn (?Lead $record) => $record?->wants()),
             Textarea::make('message')->disabled()->rows(3),
             Select::make('status')->options(Lead::STATUSES)->required(),
             Textarea::make('notes')->label('Your notes')->rows(4),
@@ -60,6 +62,7 @@ class LeadResource extends Resource
                 TextColumn::make('created_at')->label('Received')->since()->sortable(),
                 TextColumn::make('shop_name')->searchable(),
                 TextColumn::make('name')->searchable(),
+                TextColumn::make('demo_day')->label('Wants the demo')->state(fn (Lead $record) => $record->wants())->placeholder('No time picked')->sortable()->wrap(),
                 TextColumn::make('email')->searchable()->copyable(),
                 TextColumn::make('phone')->copyable(),
                 SelectColumn::make('status')->options(Lead::STATUSES)->selectablePlaceholder(false),

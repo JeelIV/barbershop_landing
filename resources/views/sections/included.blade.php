@@ -1,9 +1,9 @@
 {{-- What else it does. The big things are cards with a picture; the rest is one row of names. --}}
 @php [$cards, $small] = collect($features)->partition(fn ($feature) => isset(\App\Models\Feature::CARDS[$feature['card'] ?? ''])); @endphp
-<section id="included" class="sec included dark">
+<section id="included" class="sec included day">
     <div class="wrap">
-        <div class="window night">
-            @include('partials.head')
+        @include('partials.thread')
+        @include('partials.head')
         @if ($cards->isNotEmpty())
             <ul class="extras" data-extras>
                 @foreach ($cards as $feature)
@@ -38,13 +38,5 @@
                 @endforeach
             </div>
         @endif
-        @if (count($testimonials))
-            <div class="quotes">
-                @foreach ($testimonials as $quote)
-                    <blockquote><p>{{ $quote['quote'] }}</p><cite>{{ $quote['name'] }}@if ($quote['shop']), {{ $quote['shop'] }}@endif</cite></blockquote>
-                @endforeach
-            </div>
-        @endif
-        </div>
     </div>
 </section>

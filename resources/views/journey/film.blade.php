@@ -1,5 +1,6 @@
 {{-- Words and controls for the stops that play like a video. Screen readers get the same sentences from the stops. --}}
-<div class="film" data-film data-shade="none">
+<div class="film" data-film data-shade="none" data-brand="{{ $brand }}">
+    <div class="film-before" data-film-before aria-hidden="true" hidden><canvas width="1" height="1"></canvas><svg><path/><path/></svg></div>
     <div class="film-dip" data-film-dip aria-hidden="true"></div>
     <div class="film-words" data-film-words></div>
     <div class="film-end" data-film-end></div>

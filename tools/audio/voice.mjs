@@ -1,12 +1,15 @@
 // The narrator. Kokoro (Apache 2.0) runs on this computer, so no account or fee is needed.
-// Each sentence is made on its own, so the picture knows exactly when every sentence starts and ends.
+// Each sentence is made on its own, so the picture knows exactly when every sentence starts and ends, and words.mjs listens for
+// when each word in it is said.
 //   npm run voice          the voice used on the page
 //   npm run voice -- try   also writes other voices into out/ to compare
 //   node voice.mjs only=site,time   makes just those, and leaves every other clip as it is
 import { KokoroTTS } from 'kokoro-js';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OUT, PUBLIC, HERE, writeWav, level, toM4a } from './lib.mjs';
+import { hear, written } from './words.mjs';
 
 const VOICE = 'am_michael';
 const OTHERS = ['am_fenrir', 'af_heart']; // for comparing: node voice.mjs try
@@ -18,6 +21,63 @@ const SPEED = 0.9;
    the line under it, or for a problem what it costs; "fix-…" are the second and third line of a problem's own fix. If somebody edits either in the admin, the page shows the new words and stays silent for
    that scene until these lines are changed and recorded again. */
 const LINES = {
+    /* Part 1 of the story: ten seconds, so the gaps are short and the voice is not hurried. */
+    clients: [
+        ['Your best client just got a haircut.', 0],
+        ['Not from you.', 0.12],
+        ['Marcus called. No answer.', 0.26, [['Marcus called, no answer.']]],
+        ['Came in. Shop full.', 0.06, [['Came in, shop full.']]],
+        ['Tried at night. Closed.', 0.06, [['Tried at night, closed.']]],
+        ['And you never knew.', 0.26],
+    ],
+    /* ... and its fix, which follows by itself. The long waits are where something happens on screen. */
+    'clients-fix': [
+        ['Your shop closes. ChairThread doesn’t.', 0, [['Your shop closes.'], ['Chair Thread doesn\'t.', undefined, 0.24]]],
+        ['Marcus books on your website.', 0.5],
+        ['At work.', 0.2],
+        ['On the bus.', 0.26],
+        ['At midnight.', 0.26],
+        ['Only free times show. So no double booking.', 1.05],
+        ['It lands on your calendar.', 2.2],
+        ['A walk-in? You see who is free.', 1.0, [['A walk-in?'], ['You see who is free.', undefined, 0.35]]],
+        ['One tap, and it’s booked.', 0.35],
+        ['Your best client just got a haircut.', 1.15],
+        ['From you.', 0.2],
+    ],
+    /* Part 2, the same way: ten seconds of trouble, the last of them silent ... */
+    quit: [
+        ['Your best barber just quit.', 0],
+        ['Over one haircut.', 0.16],
+        ['Nine cuts done. You paid for eight.', 0.2, [['Nine cuts done.'], ['You paid for eight.', undefined, 0.04]]],
+        ['You didn’t notice. Alex did.', 0.2, [['You didn\'t notice.'], ['Alex did.', undefined, 0.08]]],
+    ],
+    /* ... then the fix. */
+    'quit-fix': [
+        ['Paper forgets. ChairThread doesn’t.', 0, [['Paper forgets.'], ['Chair Thread doesn\'t.', undefined, 0.24]]],
+        ['Cut finished? One tap.', 0.8],
+        ['The bill adds itself up, with Alex’s name on it.', 0.85],
+        ['Payday. Alex sees nine. You see nine.', 0.7, [['Payday.'], ['Alex sees nine.', undefined, 0.25], ['You see nine.', undefined, 0.2]]],
+        ['Every client is on your list.', 0.7],
+        ['And you see today’s money, on your computer or your phone.', 0.55],
+        ['Your best barber is still here.', 0.95],
+    ],
+    /* Part 3: the small things that never stop. Everybody who asks has a voice of their own ... */
+    more: [
+        ['Two problems down. Your day has more.', 0, [['Two problems down.'], ['Your day has more.', undefined, 0.1]]],
+        ['Can I have Friday off?', 0.16, [['Can I have Friday off?', 'am_fenrir']]],
+        ['What’s my share?', 0.14, [['What\'s my share?', 'af_bella']]],
+        ['Can I get a receipt?', 0.14, [['Can I get a receipt?', 'am_puck']]],
+        ['Everybody asks you.', 0.34],
+    ],
+    /* ... and every one of them finds the answer without you; then the end of the whole story. */
+    'more-fix': [
+        ['You can’t be everywhere. ChairThread can.', 0, [['You can\'t be everywhere.'], ['Chair Thread can.', undefined, 0.24]]],
+        ['It’s on the calendar.', 1.0],
+        ['It’s in the app.', 0.9],
+        ['It’s in your email.', 0.9],
+        ['And you? You just cut hair.', 0.8, [['And you?'], ['You just cut hair.', undefined, 0.2]]],
+        ['Bookings. Barbers. Bills. All in one place.', 0.75, [['Bookings.'], ['Barbers.', undefined, 0.04], ['Bills.', undefined, 0.04], ['All in one place.', undefined, 0.14]]],
+    ],
     ring: [
         ['You’re cutting, so you miss the call.', 0],
         ['That’s a $35 cut, gone.', 0.65, [['That\'s a thirty five dollar cut, gone.']]],
@@ -154,15 +214,19 @@ async function speak(sentences, voice) {
     for (const [text, gap, says] of sentences) {
         length += Math.round(gap * rate);
         const start = length;
+        const inside = []; // when each piece of it begins, for what has to happen on one word
+        const heard = [];
         for (const [words, other, wait = 0] of says ?? [[plain(text)]]) {
             const made = await tts.generate(words, { voice: other ?? voice, speed: SPEED });
             rate = made.sampling_rate;
             const clip = tight(made.audio, rate);
             length += Math.round(wait * rate);
             parts.push([length, clip]);
+            inside.push(+(length / rate).toFixed(3));
+            heard.push(...(await hear(clip, rate, words)).map(({ word, at: s }) => ({ word, at: length / rate + s })));
             length += clip.length;
         }
-        at.push({ text, from: +(start / rate).toFixed(3), to: +(length / rate).toFixed(3) });
+        at.push({ text, from: +(start / rate).toFixed(3), to: +(length / rate).toFixed(3), ...(inside.length > 1 && { inside }), words: written(text, heard) });
     }
     const whole = new Float32Array(length);
     parts.forEach(([start, clip]) => whole.set(clip, start));
@@ -179,8 +243,10 @@ for (const [key, sentences] of Object.entries(LINES).filter(([key]) => !only || 
         writeWav(wav, samples, rate);
         toM4a(wav, join(OUT, `${key}-${voice}.m4a`), 64000);
         if (voice === VOICE) {
-            toM4a(wav, join(PUBLIC, `${key}-voice.m4a`), 64000);
-            timing[key] = { length: +(samples[0].length / rate).toFixed(3), phrases: at };
+            const page = join(PUBLIC, `${key}-voice.m4a`);
+            toM4a(wav, page, 64000);
+            /* v: another recording has another address, so no browser plays an old one it has kept to the new words. */
+            timing[key] = { v: createHash('sha1').update(readFileSync(page)).digest('hex').slice(0, 8), length: +(samples[0].length / rate).toFixed(3), phrases: at };
         }
         console.log(key, voice, (samples[0].length / rate).toFixed(2), 's', at.map((p) => p.from).join(' / '));
     }

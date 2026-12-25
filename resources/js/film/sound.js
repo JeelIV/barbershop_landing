@@ -12,11 +12,16 @@ export function volumeAt(points, t) {
     return points[points.length - 1][1];
 }
 
+const STUCK = 1200; // ms
+
 export function createSound() {
     let ctx = null;
     let out = null;
     let live = [];
     let zero = null; // the audio clock's time at which the scene began
+    let late = 0; // how long the sound takes to reach the ear: next to nothing from a loudspeaker, up to a third of a second in wireless headphones
+    let looked = 0;
+    let moved = 0; // when the audio clock was last seen to move
     const decoded = new Map();
 
     const sound = {
@@ -58,6 +63,7 @@ export function createSound() {
             sound.stop();
             if (!sound.on || !ctx) return;
             zero = ctx.currentTime + 0.05 - from;
+            moved = performance.now();
             out = ctx.createGain();
             out.gain.value = 0.85; // headroom: voice, bell and music can peak together
             out.connect(ctx.destination);
@@ -82,8 +88,19 @@ export function createSound() {
             }
         },
 
-        /* Seconds into the scene by the audio clock, or null when there is no sound to follow. */
-        time: () => (zero !== null && ctx.state === 'running' ? ctx.currentTime - zero : null),
+        /* Seconds into the scene as it is heard, or null when there is no sound to follow. The browser learns how late the
+           sound is only while it plays, so the picture gives way a little at a time and never stands still for it.
+           A clock that says it runs but stands still (a loudspeaker that fell asleep with the computer) is no clock. */
+        time() {
+            if (zero === null || ctx.state !== 'running') return null;
+            const now = ctx.currentTime;
+            if (now !== looked) moved = performance.now();
+            else if (performance.now() - moved > STUCK) return null;
+            const give = Math.min(Math.max(now - looked, 0), 0.1) * 0.1;
+            looked = now;
+            late += Math.min(Math.max(Math.min(ctx.outputLatency || 0, 0.4) - late, -give), give);
+            return now - zero - late;
+        },
 
         stop() {
             zero = null;

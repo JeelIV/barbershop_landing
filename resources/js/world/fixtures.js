@@ -5,7 +5,7 @@ import { SHADES as S } from './goods.js';
 const noCast = { cast: false };
 
 /** A classic barber chair: round foot, pump lever, buttoned back, porcelain arms and a big footrest. Seat top at 0.71. */
-export function barberChair(b) {
+export function barberChair(b, leather = P.leather) {
     b.add(lathe([[0.001, 0], [0.47, 0], [0.5, 0.022], [0.48, 0.05], [0.32, 0.075], [0.19, 0.11], [0.14, 0.17], [0.125, 0.24]], 36), P.chrome);
     b.cyl(0.135, 0.135, 0.035, P.black, { y: 0.235 }, 28);
     b.cyl(0.085, 0.085, 0.28, P.chrome, { y: 0.37 }, 24);
@@ -16,20 +16,20 @@ export function barberChair(b) {
 
     /* Seat, with its piping */
     b.box(0.76, 0.05, 0.7, P.chrome, { y: 0.545 }, 0.02);
-    b.box(0.76, 0.15, 0.72, P.leather, { y: 0.638 }, 0.07);
+    b.box(0.76, 0.15, 0.72, leather, { y: 0.638 }, 0.07);
     b.box(0.774, 0.016, 0.734, P.cream, { y: 0.6 }, 0.007, noCast);
 
     /* Back: a chrome shell with padded rolls in front */
     b.within({ y: 1.14, z: -0.38, rx: -0.14 }, () => {
         b.box(0.8, 0.96, 0.07, P.chrome, { z: -0.075 }, 0.034);
-        b.box(0.75, 0.92, 0.11, P.leather, { z: -0.01 }, 0.05);
-        [-0.262, -0.0875, 0.0875, 0.262].forEach((x) => b.box(0.168, 0.84, 0.1, P.leather, { x, z: 0.045 }, 0.048));
+        b.box(0.75, 0.92, 0.11, leather, { z: -0.01 }, 0.05);
+        [-0.262, -0.0875, 0.0875, 0.262].forEach((x) => b.box(0.168, 0.84, 0.1, leather, { x, z: 0.045 }, 0.048));
         [-0.175, 0, 0.175].forEach((x) => [-0.24, 0, 0.24].forEach((y) => b.add(squash(0.018, 1, 1, 0.5, 10), P.brass, { x, y, z: 0.068 }, noCast)));
     });
     /* Headrest on its two rods */
     b.within({ y: 1.7, z: -0.465, rx: -0.14 }, () => {
         [-0.09, 0.09].forEach((x) => b.cyl(0.014, 0.014, 0.2, P.chrome, { x, y: -0.1 }, 10));
-        b.box(0.36, 0.2, 0.12, P.leather, { y: 0.04 }, 0.055);
+        b.box(0.36, 0.2, 0.12, leather, { y: 0.04 }, 0.055);
         [-0.187, 0.187].forEach((x) => b.cyl(0.036, 0.036, 0.018, P.chrome, { x, y: 0.04, rz: Math.PI / 2 }, 16));
     });
 
@@ -39,13 +39,13 @@ export function barberChair(b) {
         b.add(new THREE.TorusGeometry(0.2, 0.024, 10, 24, Math.PI), P.chrome, { x, y: 0.69, z: -0.02, ry: Math.PI / 2 });
         b.box(0.04, 0.17, 0.4, P.chrome, { x, y: 0.61, z: -0.02 }, 0.018);
         b.add(plate([[-0.15, 0], [0.15, 0], [0.135, 0.09], [0.08, 0.145], [0, 0.165], [-0.08, 0.145], [-0.135, 0.09]], 0.036, 0.008), P.cream, { x, y: 0.67, z: -0.02, ry: Math.PI / 2 });
-        b.box(0.12, 0.075, 0.56, P.leather, { x, y: 0.93, z: 0.02 }, 0.036);
+        b.box(0.12, 0.075, 0.56, leather, { x, y: 0.93, z: 0.02 }, 0.036);
         b.add(squash(0.04, 0.35, 1, 1, 14), P.brass, { x: x + side * 0.02, y: 0.745, z: -0.02 }, noCast);
     });
 
     /* Footrest */
     [-0.2, 0.2].forEach((x) => b.add(wire([[x, 0.56, 0.3], [x, 0.5, 0.42], [x, 0.28, 0.5], [x, 0.19, 0.6], [x, 0.2, 0.72]], 0.018, 18, 8), P.chrome));
-    b.add(wire([[-0.24, 0.4, 0.47], [0, 0.4, 0.475], [0.24, 0.4, 0.47]], 0.026, 6, 10), P.leather);
+    b.add(wire([[-0.24, 0.4, 0.47], [0, 0.4, 0.475], [0.24, 0.4, 0.47]], 0.026, 6, 10), leather);
     b.within({ y: 0.225, z: 0.6, rx: 0.3 }, () => {
         b.box(0.54, 0.035, 0.27, P.chrome, {}, 0.014);
         [-0.085, -0.03, 0.025, 0.08].forEach((z) => b.box(0.46, 0.014, 0.026, S.rubber, { y: 0.02, z }, 0.005, noCast));

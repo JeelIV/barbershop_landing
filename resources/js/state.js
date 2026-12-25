@@ -19,7 +19,12 @@ export function saveShopProblems(answers) {
 export const DEFAULT_SHOP = 'Your Barbershop';
 export const state = {
     shop: DEFAULT_SHOP, client: 'Jordan', service: 'Skin fade', price: 35,
-    barber: 'Sam', time: '2:30 PM', tipPct: 0, pomade: false, method: 'Cash',
+    barber: 'Sam', time: '2:30 PM', day: 'usual', tipPct: 0, pomade: false, method: 'Cash',
+};
+/* What the three barbers had done before this booking, on two days of the story: cuts, and dollars. */
+const DAYS = {
+    usual: { Sam: [5, 180], Alex: [4, 146], Riley: [2, 86] },
+    alex: { Sam: [5, 161], Alex: [8, 280], Riley: [4, 109] },
 };
 const taxRate = Number(document.body.dataset.tax) || 0;
 
@@ -29,16 +34,21 @@ export function derived() {
     const tip = (subtotal * state.tipPct) / 100;
     const slug = state.shop.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourbarbershop';
 
+    /* This booking on top of it, for whoever cuts it. */
+    const team = Object.fromEntries(Object.entries(DAYS[state.day]).map(([who, [cuts, made]]) => [who, who === state.barber ? [cuts + 1, made + subtotal] : [cuts, made]]));
+    const all = (n) => Object.values(team).reduce((sum, one) => sum + one[n], 0);
+
     return {
         subtotal,
+        team,
+        cuts: all(0),
         tax: tax.toFixed(2),
         tip: tip.toFixed(2),
         extra: (tax + tip).toFixed(2),
         total: (subtotal + tax + tip).toFixed(2),
         bookTotal: (state.price * (1 + taxRate / 100)).toFixed(2),
-        today: 412 + subtotal,
+        today: all(1),
         tips: (58 + tip).toFixed(2),
-        earn: 180 + subtotal,
         domain: `${slug}.com`,
     };
 }

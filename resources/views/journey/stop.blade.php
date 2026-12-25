@@ -28,8 +28,8 @@
     $fixed = in_array($fixes, $problemKeys, true) ? $names[$fixes] : null;
     // What fixes it, for the problem's own short video: a name, how it works, and what the shop gets.
     $cure = $name && filled($s['fix'] ?? null) ? $lines(['body' => $s['fix']], 3) : null;
-    // The first thing under the opening: the choice of problems, or the first problem itself.
-    $below = in_array('pick', $keys, true) ? 'pick' : ($problemKeys[0] ?? null);
+    // The first thing under the opening: the story, the choice of problems, or the first problem itself.
+    $below = array_values(array_intersect(['clients', 'quit', 'more', 'pick'], $keys))[0] ?? ($problemKeys[0] ?? null);
 @endphp
 <section id="stop-{{ $key }}" class="stop stop-{{ $key }}" data-stop="{{ $key }}" data-part="{{ $part }}" @if ($name) data-name="{{ $name }}" data-fix="{{ $fix[0] }}" data-fix-label="{{ $fix[1] }}" @endif @if ($cure) data-cure="{{ json_encode($cure) }}" @endif @if ($fixed) data-fixes="{{ $fixed }}" @endif>
     <div class="note">
@@ -53,12 +53,12 @@
                 <p class="hint">It goes on the sign, the screens and the invoice.</p>
             </div>
             <div class="actions">
-                @if ($below)<a class="btn btn-ink" href="#stop-{{ $below }}" data-jump>See how it works</a>@endif
-                <button type="button" class="btn btn-sound" data-sound aria-pressed="false" aria-label="Sound" hidden>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
-                    <span class="wide">Turn sound on</span><span class="slim">Sound off</span>
-                </button>
+                {{-- With the videos ready this starts the story with its voice: the tap is what a browser asks for before it plays a sound. --}}
+                @if ($below)<a class="btn btn-ink" href="#stop-{{ $below }}" data-jump data-listen><svg class="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>See how it works</span></a>@endif
                 <a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a>
+                <button type="button" class="sound-toggle" data-sound aria-pressed="false" aria-label="Sound" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
+                </button>
                 @if ($captions)
                     <button type="button" class="trailer-toggle" data-trailer-toggle data-mode="play" aria-label="Play the trailer" hidden>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 5.5v13M15.5 5.5v13"/><path class="play" d="M8 5.5 18.5 12 8 18.5z"/><path class="replay" d="M5.5 12a6.5 6.5 0 1 0 2.1-4.8M5.5 3.8v4h4"/></svg>
@@ -66,7 +66,7 @@
                 @endif
             </div>
             @if ($below)
-                <a class="swipe" href="#stop-{{ $below }}" data-jump><span class="wide">Scroll to pick your problem</span><span class="slim">Swipe up: pick your problem</span><i aria-hidden="true">↓</i></a>
+                <a class="swipe" href="#stop-{{ $below }}" data-jump><span class="wide">Scroll down: the client you didn’t know you lost</span><span class="slim">Swipe up: the client you lost</span><i aria-hidden="true">↓</i></a>
             @endif
             @if ($captions)
                 {{-- The trailer's words. The script shows them large over the shop; everybody else reads them here. --}}
@@ -95,7 +95,7 @@
             @if ($label)<p class="when">{{ $label }}</p>@endif
             <h2>{{ $t($s['title']) }}</h2>
             @if ($s['body'])<p class="say">{{ $t($s['body']) }}</p>@endif
-            @if ($s['tag'])<p class="tag-line {{ $part === 'problems' ? 'cost' : 'fix' }}">@if ($fixed)<b>This fixes: {{ $fixed }}.</b> @endif<span class="tag-text">{{ $t($s['tag']) }}</span></p>@endif
+            @if ($s['tag'])<p class="tag-line {{ in_array($part, ['problems', 'clients', 'quit'], true) ? 'cost' : 'fix' }}">@if ($fixed)<b>This fixes: {{ $fixed }}.</b> @endif<span class="tag-text">{{ $t($s['tag']) }}</span></p>@endif
             @if ($cure)<p class="tag-line fix"><b>The fix:</b> {{ implode(' ', array_filter(array_slice($cure, 1))) }}</p>@endif
 
             @if ($key === 'turn')
@@ -106,7 +106,7 @@
                 </ul>
             @endif
             @if ($key === 'unlock' && $settings['iphone_status'] === 'soon')<p class="fine">iPhone version coming soon.</p>@endif
-            @if ($key === 'close')<p><a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a></p>@endif
+            @if (in_array($key, ['more-fix', 'close'], true))<p><a class="btn btn-brass" href="#demo">{{ $settings['cta_label'] }}</a></p>@endif
             @if ($status)
                 <p class="note-ticket"><span><b data-bind="client">Jordan</b>, <span data-bind="service">Skin fade</span>, <span data-bind="time">2:30 PM</span></span><em>{{ $status }}</em></p>
             @endif

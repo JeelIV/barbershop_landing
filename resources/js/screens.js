@@ -157,6 +157,8 @@ export function initScreens(stage, { goTo }) {
         $('[data-pop]', desk).classList.toggle('quiet', !st.pop);
         mark($$('.cal-who', desk), 'glow', st.heads);
         cal.classList.toggle('offering', Boolean(st.gaps));
+        cal.classList.toggle('day-off', Boolean(st.off));
+        $('[data-cal-day]', desk).textContent = st.date ?? 'Today';
         const cell = spot();
         if (st.walkin && walkIn.parentElement !== cell) cell.append(walkIn);
         else if (!st.walkin) walkIn.remove();
@@ -169,6 +171,10 @@ export function initScreens(stage, { goTo }) {
         if (!$(`[data-view="${st.view}"]`, app).classList.contains('on')) view(st.view);
         $('[data-unlock]', app).classList.toggle('tapping', st.tap === 'finger');
         $('.next-card', app).classList.toggle('ping', Boolean(st.ping));
+        $('[data-earned]', app).classList.toggle('on', Boolean(st.added));
+        /* The last cut of a long day: everybody else is done. */
+        app.classList.toggle('last-cut', Boolean(st.finished));
+        $('[data-finished]', app).textContent = st.finished ?? '3 of 6 finished';
         const button = $('[data-complete]', app);
         if (button.classList.contains('ok') !== Boolean(st.done)) setComplete(Boolean(st.done));
         button.classList.toggle('tapping', st.tap === 'complete');
@@ -176,14 +182,15 @@ export function initScreens(stage, { goTo }) {
 
     function filmPos(st) {
         show(pos, 'data-screen', st.view);
-        const method = st.view === 'invoice' ? 'Cash' : state.method;
-        if (state.pomade !== st.pomade || state.tipPct !== st.tip || state.method !== method) {
-            Object.assign(state, { pomade: st.pomade, tipPct: st.tip, method });
+        if (st.view !== 'total' && state.method !== 'Cash') {
+            state.method = 'Cash';
             render();
         }
         $('[data-pomade]', pos).classList.toggle('tapping', st.tap === 'pomade');
         $$('[data-tip]', pos).forEach((b) => b.classList.toggle('tapping', st.tap === 'tip' && Number(b.dataset.tip) === st.tip));
         $('.total', $('[data-screen="total"]', pos)).classList.toggle('ping', Boolean(st.summed));
+        $('[data-by]', pos).classList.toggle('glow', Boolean(st.by));
+        $('[data-clients]', pos).classList.toggle('on', Boolean(st.listed));
         if (st.view !== 'invoice') return;
         const paid = $('[data-method="Cash"]', pos);
         paid.parentElement.classList.toggle('unpicked', !st.method);
@@ -191,6 +198,10 @@ export function initScreens(stage, { goTo }) {
         $('[data-create]', pos).classList.toggle('tapping', st.tap === 'create');
         if (receipt.classList.contains('on') !== st.made) setReceipt(st.made);
         $('.r-actions', receipt).classList.toggle('ping', Boolean(st.send));
+        const mail = $('[data-mail]', receipt);
+        mail.classList.toggle('tapping', st.tap === 'mail');
+        mail.classList.toggle('sent', Boolean(st.mailed));
+        mail.lastElementChild.textContent = st.mailed ? 'Sent' : 'Email';
     }
 
     function filmOwner(st) {
@@ -198,7 +209,7 @@ export function initScreens(stage, { goTo }) {
         owner.classList.toggle('with-phone', Boolean(st.phone));
         $('[data-login]', owner).classList.toggle('tapping', st.tap === 'login');
         $('[data-show]', owner).classList.toggle('tapping', st.tap === 'show');
-        mark($$('.by-barber p > span', owner), 'glow', st.names);
+        $$('.by-barber p > span', owner).forEach((n) => n.classList.toggle('glow', Boolean(st.names) || (st.star !== undefined && n.dataset.who === st.star)));
         if (amounts !== Boolean(st.shown)) showAmounts(Boolean(st.shown));
         if (st.view !== 'perms') return;
         if (perm.getAttribute('aria-checked') !== String(st.reports)) allow(st.reports);
@@ -209,6 +220,13 @@ export function initScreens(stage, { goTo }) {
     function film(device, st) {
         timers.forEach(clearTimeout);
         timers = [];
+        /* Each story has its own client, barber and day, until the visitor has made a booking of their own. */
+        const { client = 'Jordan', barber = 'Sam', time = '2:30 PM', day = 'usual' } = st;
+        const own = { day, ...(!chosen && { client, barber, time }), ...(st.pomade !== undefined && { pomade: st.pomade, tipPct: st.tip }) };
+        if (Object.keys(own).some((k) => state[k] !== own[k])) {
+            Object.assign(state, own);
+            render();
+        }
         played[device](st);
     }
 
@@ -216,6 +234,8 @@ export function initScreens(stage, { goTo }) {
     function release() {
         unmark();
         $('[data-pop]', desk).classList.remove('quiet'); // the visitor's desk has its buttons
+        cal.classList.remove('day-off');
+        $('[data-cal-day]', desk).textContent = 'Today';
         if (!chosen) nameField.value = state.client;
         numberField.textContent = numberField.dataset.type;
     }
@@ -251,7 +271,7 @@ export function initScreens(stage, { goTo }) {
 
     /* ---- The owner: signed in on the computer and on the phone ---- */
     const ownerView = (name) => show(owner, 'data-view', name);
-    const figures = { today: 447, tips: '63.25', Sam: 215, Alex: 146, Riley: 86 };
+    const figures = {}; // filled in with every render
     let amounts = false;
     function showAmounts(on) {
         amounts = on;
@@ -277,9 +297,12 @@ export function initScreens(stage, { goTo }) {
     perm.addEventListener('click', () => allow(perm.getAttribute('aria-checked') !== 'true'));
 
     onRender((values) => {
-        const made = { Sam: 180, Alex: 146, Riley: 86, [values.barber]: values.earn };
-        Object.assign(figures, { today: values.today, tips: values.tips, ...made });
-        $$('[data-earn]', owner).forEach((el) => { el.textContent = made[el.dataset.earn]; });
+        Object.assign(figures, { today: values.today, tips: values.tips });
+        Object.entries(values.team).forEach(([who, [cuts, made]]) => {
+            figures[who] = made;
+            $(`[data-earn="${who}"]`, owner).textContent = made;
+            $(`[data-cuts="${who}"]`, owner).textContent = `${cuts} cuts`;
+        });
         showAmounts(amounts);
         const cell = cells.find((c) => c.dataset.barber === state.barber && c.dataset.time === state.time);
         if (cell && mine.parentElement !== cell) cell.append(mine);

@@ -1,12 +1,35 @@
 // The text of a scene: it moves like titles in an edited video, on the same clock as the camera.
 import gsap from 'gsap';
-import { SplitText } from 'gsap/SplitText';
 
-gsap.registerPlugin(SplitText);
+/* Puts every word of a line in a window of its own, for it to rise into. GSAP's SplitText does this too, but it measures the
+   page for each line, and the words of a whole film are written in the moment it starts. */
+const slot = document.createElement('div');
+slot.className = 'film-slot';
+slot.append(document.createElement('div'));
+function windows(node) {
+    const found = [];
+    const texts = [];
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    texts.forEach((text) => text.replaceWith(...text.data.split(/(\s+)/).filter(Boolean).map((part) => {
+        if (!part.trim()) return ' ';
+        const word = slot.cloneNode(true);
+        word.firstChild.textContent = part;
+        found.push(word.firstChild);
+        return word;
+    })));
+    return found;
+}
+
+const AHEAD = 0.16; // a word starts to rise this long before it is said, so it can be read when it is heard
 
 export function writer(box) {
-    const tl = gsap.timeline();
-    const splits = [];
+    /* The words of a scene go on the page at once, but setting them in motion makes the browser measure the page for every
+       single one. So that waits in a list: a chapter that comes later is worked off a little at a time. */
+    const timeline = gsap.timeline();
+    const moves = [];
+    const tl = {};
+    for (const kind of ['set', 'to', 'fromTo']) tl[kind] = (...args) => { moves.push([kind, args]); return tl; };
     const pins = [];
 
     function el(className, text = '', parent = box, tag = 'p') {
@@ -49,36 +72,40 @@ export function writer(box) {
     const rise = (node, at, from = { y: 24 }, duration = 0.5, ease = 'power3.out') =>
         tl.fromTo(node, { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, scale: 1, duration, ease, overwrite: false }, at);
 
-    const split = (node) => {
-        const parts = new SplitText(node, { type: 'words', mask: 'words', aria: 'none' });
-        splits.push(parts);
-        return parts.words;
-    };
-
-    /* A sentence whose words arrive as the narrator says them. It stays once it is there. */
-    function spoken(text, from, to, className, parent = box) {
+    /* A sentence whose words arrive as the narrator says them. It stays once it is there. A list has a line for each.
+       said: when each word is said, where that is known; without it they are spread evenly. */
+    function spoken(text, from, to, className, parent = box, said = []) {
         if (!text) return null;
-        const node = el(className, text, parent);
-        const words = split(node);
+        const list = Array.isArray(text);
+        const node = el(className, list ? '' : text, parent);
+        if (list) text.forEach((sentence) => el('cine-sentence', sentence, node, 'span'));
+        const words = windows(node);
         const step = words.length > 1 ? ((to - from) * 0.6) / (words.length - 1) : 0;
-        tl.fromTo(node, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, from - 0.05)
-            .fromTo(words, { yPercent: 118 }, { yPercent: 0, duration: 0.4, stagger: step, ease: 'power3.out' }, from - 0.05);
+        const known = said.length === words.length; // somebody may have written other words in the admin
+        const first = Math.max(known ? said[0] - AHEAD : from - 0.05, 0);
+        tl.fromTo(node, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, first)
+            .fromTo(words, { yPercent: 118 }, { yPercent: 0, duration: 0.4, stagger: known ? (i) => Math.max(said[i] - AHEAD - first, 0) : step, ease: 'power3.out' }, first);
         return node;
     }
 
     const hide = (node, at, duration = 0.25) => tl.to(node, { autoAlpha: 0, duration }, at);
 
+    /* Somebody's question has its answer: a green tick lands on the bubble. */
+    function answered(node, at) {
+        tl.fromTo(el('cap-mark is-done', '\u2713', node, 'span'), { autoAlpha: 0, scale: 2.6 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'back.out(2.2)' }, at);
+    }
+
     /* One line of a trailer. A price in it is what the shop loses: it hits in red. */
     function caption(text, at, parent, sign) {
         if (!text) return null;
         const node = el(`trailer-line${sign ? ' last' : ''}`, text, parent);
-        const words = split(node);
+        const words = windows(node);
         const loss = words.find((word) => /\$\d/.test(word.textContent));
         loss?.classList.add('gone');
         if (sign) words[0].classList.add('hit'); // the name of the product
         tl.fromTo(node, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, at)
             .fromTo(words, { yPercent: 118 }, { yPercent: 0, duration: 0.45, stagger: 0.07, ease: 'power4.out' }, at);
-        if (loss) tl.fromTo(loss, { scale: 1.7 }, { scale: 1, duration: 0.35, ease: 'back.out(2.4)' }, at + words.indexOf(loss) * 0.07 + 0.2);
+        if (loss) tl.set(loss.parentElement, { overflow: 'visible' }, at + words.indexOf(loss) * 0.07 + 0.2).fromTo(loss, { scale: 1.7 }, { scale: 1, duration: 0.35, ease: 'back.out(2.4)' }, at + words.indexOf(loss) * 0.07 + 0.2);
         return node;
     }
 
@@ -88,6 +115,16 @@ export function writer(box) {
         el,
         rise,
         spoken,
+        /* Small questions all over the picture, each at a spot of its own (see .asks in the styles). */
+        asks(list, className = '') {
+            const all = el(`asks ${className}`, '', box, 'div');
+            return list.map((text) => {
+                const bubble = el('ask', '', el('ask-spot', '', all, 'div'));
+                el('', text, bubble, 'span');
+                return bubble;
+            });
+        },
+        answered,
         checks,
         group: (className, parent = box) => el(className, '', parent, 'div'),
         /* One problem, always told the same way: its name, what happens, and what it costs.
@@ -178,6 +215,102 @@ export function writer(box) {
             }
             return cap;
         },
+        /* A part of the story told in seconds, like a short film: one sentence at a time, large and in the middle,
+           and under it the trouble so far, one name after another. */
+        /* aside: beside a product screen instead of low in the middle. */
+        cine(where = '') {
+            const place = el(`cine ${where}`, '', box, 'div');
+            const lines = el('cine-lines', '', place, 'div');
+            const foot = el('cine-foot', '', place, 'div');
+            const marks = el('cine-marks', '', foot, 'div');
+            const trouble = [marks]; // the names of it, and what it costs
+            return {
+                say(text, from, to, until, extra = '', said) {
+                    const node = spoken(where && !Array.isArray(text) ? text.split(/(?<=[.?])\s+/) : text, from, to, `cine-line ${extra}`, lines, said);
+                    if (node) hide(node, until, 0.06);
+                },
+                /* done: when it is solved. The cross turns into a tick and the trouble is crossed off. */
+                mark(name, at, { until, done } = {}) {
+                    const node = el('cine-mark', '', marks);
+                    const sign = el('cine-sign', '', node, 'span');
+                    el('cap-mark', '\u2715', sign, 'span');
+                    const text = el('cine-name', name, node, 'span');
+                    rise(node, at, { scale: 1.7 }, 0.3, 'back.out(2)');
+                    if (done !== undefined) {
+                        const tick = el('cap-mark is-done', '\u2713', sign, 'span');
+                        tl.fromTo(tick, { autoAlpha: 0, scale: 2.6 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'back.out(2.2)' }, done)
+                            .fromTo(text, { '--struck': 0 }, { '--struck': 1, duration: 0.3, ease: 'power2.inOut' }, done + 0.1)
+                            .set(node, { '--edge': 'rgb(96, 224, 164)' }, done)
+                            .fromTo(node, { scale: 1 }, { scale: 1.12, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, done);
+                    }
+                    if (until !== undefined) hide(node, until, 0.05);
+                },
+                /* What the trouble costs, over the words, for as long as it is not all solved. */
+                debt(text, at, until) {
+                    const node = el('cine-mark cine-debt', text, place);
+                    trouble.push(node);
+                    rise(node, at, { scale: 1.7 }, 0.3, 'back.out(2)');
+                    hide(node, until, 0.05);
+                },
+                /* A scene that changes sides: here the trouble is only seen in these stretches, [from, until]. */
+                during(...spans) {
+                    tl.set(marks, { autoAlpha: 0 }, 0);
+                    spans.forEach(([from, until]) => tl.set(trouble, { autoAlpha: 1 }, from).set(trouble, { autoAlpha: 0 }, until));
+                },
+                /* The question that a product screen answers, over the words. It gets its tick when it is answered. */
+                asked(text, at, until, done) {
+                    const node = el('ask', '', place);
+                    el('', text, node, 'span');
+                    rise(node, at, { scale: 0.6 }, 0.25, 'back.out(2)');
+                    answered(node, done);
+                    hide(node, until, 0.05);
+                },
+                /* The screens in the picture work: they can be tapped. */
+                tryIt(text, at, until) {
+                    const node = el('cap-try', text, place);
+                    rise(node, at, { y: 10 }, 0.4);
+                    hide(node, until, 0.1);
+                },
+                /* How the sum was worked out, where the names of the trouble were. */
+                note: (text, at) => text && rise(el('cine-note', text, foot), at, { y: 10 }, 0.35),
+            };
+        },
+        /* A loss that did not happen after all: crossed out, and it falls out of the picture. */
+        drop(node, at) {
+            tl.fromTo(node, { '--struck': 0 }, { '--struck': 1, duration: 0.28, ease: 'power3.in' }, at)
+                .to(node, { y: 260, rotation: 17, duration: 0.6, ease: 'power2.in' }, at + 0.6)
+                .to(node, { autoAlpha: 0, duration: 0.22 }, at + 0.98);
+        },
+        /* The moment a fix begins: what lets you down in grey, then what does not, with the product's name in gold, and
+           at the top the label that turns over. `name` is when the voice says it. */
+        switchOver(text, brand, { from, name, to, until, said = [] }) {
+            const [down, ...up] = text.split(/(?<=[.?!])\s+/);
+            const turn = down.split(/\s+/).length;
+            const place = el('cine cine-switch', '', box, 'div');
+            const first = spoken(down, from, name - 0.2, 'cine-line switch-down', place, said.slice(0, turn));
+            const second = spoken(up.join(' '), name, to, 'cine-line first switch-up', place, said.slice(turn));
+            tl.to(first, { opacity: 0.6, duration: 0.3 }, name);
+            if (second) {
+                [...second.querySelectorAll('.film-slot > div')].filter((word) => brand.split(/\s+/).includes(word.textContent)).forEach((word) => word.classList.add('hit'));
+                tl.fromTo(second, { scale: 1.12 }, { scale: 1, duration: 0.45, ease: 'back.out(2.4)' }, name);
+            }
+            hide(place, until, 0.08);
+
+            const label = el('switch-label', '', el('cine-top', '', box, 'div'));
+            const without = el('switch-side', `Without ${brand}`, label, 'span');
+            const withit = el('switch-side is-with', `With ${brand}`, label, 'span');
+            rise(label, 0.12, { scale: 1.5 }, 0.3, 'back.out(2)');
+            tl.fromTo(without, { rotationX: 0 }, { rotationX: 90, duration: 0.14, ease: 'power2.in' }, name - 0.1)
+                .set(without, { autoAlpha: 0 }, name + 0.04)
+                .fromTo(withit, { autoAlpha: 0, rotationX: -90 }, { autoAlpha: 1, rotationX: 0, duration: 0.4, ease: 'back.out(2.6)' }, name + 0.04);
+            hide(label, until, 0.15);
+        },
+        /* When this is, at the top of the picture: "Earlier this week", "Today". */
+        moment(text, from, until) {
+            const label = el('cine-when', text, el('cine-top', '', box, 'div'));
+            rise(label, from, { scale: 0.7 }, 0.25, 'back.out(2)');
+            if (until !== undefined) hide(label, until, 0.05);
+        },
         /* The lines of a trailer: each comes with its scene and goes with it. branded: the last one is the product's own name. */
         captions(lines, cuts, end, { branded = false } = {}) {
             const place = el('trailer-words', '', box, 'div');
@@ -197,7 +330,7 @@ export function writer(box) {
         /* The headline, word by word out of a mask; its last word takes the accent. */
         headline(text, at, parent = box, extra = '') {
             const node = el(`film-line ${text.length > 30 ? 'long' : ''} ${extra}`, text, parent);
-            const words = split(node);
+            const words = windows(node);
             words[words.length - 1]?.classList.add('hit');
             tl.fromTo(node, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, at)
                 .fromTo(words, { yPercent: 118 }, { yPercent: 0, duration: 0.6, stagger: 0.09, ease: 'power4.out' }, at);
@@ -208,6 +341,11 @@ export function writer(box) {
         pin(node, where, from, to, shake, beside) {
             pins.push({ node, where, from, to, shake, beside });
         },
-        revert: () => splits.forEach((s) => s.revert()),
+        timeline,
+        /* Sets the next `some` words in motion, or all that are left. Is that the last of them? */
+        move(some = moves.length) {
+            moves.splice(0, some).forEach(([kind, args]) => timeline[kind](...args));
+            return !moves.length;
+        },
     };
 }

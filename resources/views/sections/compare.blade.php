@@ -1,7 +1,7 @@
-{{-- Each problem from the top of the page, next to how it is handled. Hiding a problem removes its row. --}}
-@php $rows = array_values(array_filter($journey, fn ($stop) => $stop['part'] === 'problems' && filled($stop['answer'] ?? null))); @endphp
+{{-- Each problem next to how it is handled. Hiding a problem removes its row. --}}
+@php $rows = array_values(array_filter($sections, fn ($stop) => $stop['part'] === 'problems' && filled($stop['answer'] ?? null))); @endphp
 @if ($rows)
-<section id="compare" class="sec compare dark">
+<section id="compare" class="sec compare day dark">
     <div class="wrap">
         <div class="window night">
             @include('partials.head')

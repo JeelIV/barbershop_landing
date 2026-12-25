@@ -25,7 +25,7 @@ export function buildProps(root, book) {
     const hands = [writingHand('#8d5f46', '#f3efe6', 1), writingHand('#c99274', '#c63d32', -1)];
     hands.forEach((h) => book.add(h));
     /* Where each name sits on the page: [first pixel, width, baseline] on the 320 x 420 canvas. */
-    const names = [[74, 108, 166], [74, 176, 224]];
+    const names = [[74, 112, 166], [74, 128, 224]];
     const onPage = (px, py) => [0.205 + (px / 320 - 0.5) * 0.4, (py / 420 - 0.5) * 0.52];
 
     /* ---- The slip that goes missing ---- */

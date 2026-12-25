@@ -3,6 +3,8 @@ import { THREE } from './kit.js';
 import { buildSky } from './sky.js';
 import { buildExterior } from './exterior.js';
 import { buildInterior } from './interior.js';
+import { buildRival } from './rival.js';
+import { seated } from './marcus.js';
 import { createJourney } from './journey.js';
 import { buildLook, lighten } from './look.js';
 
@@ -43,6 +45,8 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
     await breathe();
     const inside = buildInterior(scene);
     onStep?.('inside');
+    await breathe();
+    const rival = buildRival(scene, inside.seat); // the barber over the road, and Marcus
     await breathe();
     let journey = createJourney(stops);
     const probe = new THREE.Vector3();
@@ -90,9 +94,10 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         look?.size(width, height);
     }
 
-    /* One place at a time: Jordan's home leaves the shop out, and from high above the town the shop's roof covers its room. */
+    /* One place at a time: a home, a bus or somebody's work leaves the shop out, and from high above the town the shop's
+       roof covers its room. */
     function elsewhere(act, eye, away) {
-        const atHome = !!(town && act?.home);
+        const atHome = !!(town && (act?.home || act?.place));
         const roofed = !!(town && act?.city && eye > 9);
         town?.direct(act, animate ? clock : 2);
         outside.root.visible = !atHome;
@@ -133,12 +138,13 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             outside.setClosed(room.closed);
             renderer.shadowMap.needsUpdate = true;
         }
-        if (act?.home && !town && !fetching) {
+        if ((act?.home || act?.place || act?.team) && !town && !fetching) {
             fetching = true;
             api.prepare().then(once, () => {});
         }
         inside.direct(act);
         outside.direct(act);
+        rival.direct(act);
         elsewhere(act, ...(cue ? [cue.pos[1], cue.pos[2]] : [pose.pos.y, pose.pos.z]));
         inside.setRing(hushed ? 0 : view.ring);
         inside.setReceipt(act?.receipt ?? view.receipt);
@@ -148,10 +154,12 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             sky.update(clock, dt);
             outside.update(clock, dt);
             inside.update(clock);
+            rival.update(clock);
         } else {
             sky.update(2, 0);
             outside.update(2, 1);
             inside.update(2);
+            rival.update(2);
         }
 
         /* Frame the subject for this screen shape. */
@@ -189,7 +197,7 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         if (held) camera.position.lerp(film.pos, held);
         camera.lookAt(held ? aim.copy(pose.target).lerp(film.target, held) : pose.target);
         camera.updateProjectionMatrix();
-        widest = act?.home ? 0.05 : 9;
+        widest = act?.home || act?.place ? 0.05 : 9;
     }
 
     function paint() {
@@ -370,6 +378,10 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
             refreshStill();
         },
         get at() { return at; },
+        /** What the shop is drawn on. It can be copied only in the frame it was drawn in. */
+        canvas,
+        /** Are the streets, the homes and the people of the story there? They are built while the page is already open. */
+        get whole() { return Boolean(town); },
         /** The point stop i talks about, and the size of the circle to light around it. */
         stop: (i) => journey.stop(i),
         /** Where a point in the shop is on screen, in CSS pixels. */
@@ -400,10 +412,17 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
         resume() { if (!paused) return; paused = false; start(); refreshStill(); },
         /** Builds the town and the home ahead of the film that visits them, so the cut to them never stalls. */
         prepare() {
-            return (building ||= Promise.all([import('./city.js'), import('./home.js')]).then(async ([{ buildCity }, { buildHome }]) => {
-                const city = buildCity(scene, { small });
+            return (building ||= Promise.all([import('./city.js'), import('./home.js'), import('./places.js'), import('./team.js')]).then(async ([{ buildCity }, { buildHome }, { buildPlaces }, { buildTeam }]) => {
                 await breathe();
-                const home = buildHome(scene);
+                const city = await buildCity(scene, { small }, breathe);
+                await breathe();
+                const marcus = seated();
+                await breathe();
+                const home = await buildHome(scene, marcus, breathe);
+                await breathe();
+                const places = await buildPlaces(scene, marcus, breathe);
+                await breathe();
+                const team = await buildTeam(inside.root, breathe);
                 if (shopName !== null) home.setShop(shopName);
                 if (shopAccent !== null) home.setAccent(shopAccent);
                 town = {
@@ -412,8 +431,12 @@ export async function createWorld(canvas, { stops, animate = true, onStep, onFra
                     direct(act, t) {
                         city.direct(act?.city ?? null, !!act?.home, t);
                         home.direct(act?.home ?? null, t);
+                        places.direct(act?.place ?? null, t);
+                        team.direct(act?.team ?? null);
+                        team.update(t);
                     },
                 };
+                await breathe();
                 return look ? look.compile() : renderer.compileAsync(scene, camera);
             }).then(() => { built = true; }));
         },

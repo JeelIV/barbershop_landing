@@ -52,6 +52,27 @@ class Site
         return $settings['iphone_status'] === 'available' ? 'Android and iPhone' : 'Android';
     }
 
+    /** The times a visitor can pick for a demo, as written in the settings: "9:00 AM, 11:00 AM". */
+    public static function demoTimes(array $settings): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/[,\n]+/', (string) $settings['demo_times']))));
+    }
+
+    /** The next days a visitor can pick. Tomorrow comes first: today is too late to answer an email in time. */
+    public static function demoDays(array $settings, int $count = 10): array
+    {
+        $off = array_map('intval', (array) $settings['demo_days_off']);
+        $days = [];
+        for ($i = 1; count($days) < $count && $i < 45; $i++) {
+            $day = now('America/New_York')->addDays($i);
+            if (! in_array($day->dayOfWeek, $off, true)) {
+                $days[] = $day;
+            }
+        }
+
+        return $days;
+    }
+
     /** Lets admin text use {brand} and {platforms}. */
     public static function text(?string $value, array $settings): string
     {

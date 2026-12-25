@@ -413,5 +413,556 @@
         "to": 4.86
       }
     ]
+  },
+  "clients": {
+    "v": "9e281e01",
+    "length": 9.78,
+    "phrases": [
+      {
+        "text": "Your best client just got a haircut.",
+        "from": 0,
+        "to": 2.015,
+        "words": [
+          0.01,
+          0.19,
+          0.49,
+          0.91,
+          1.13,
+          1.33,
+          1.43
+        ]
+      },
+      {
+        "text": "Not from you.",
+        "from": 2.135,
+        "to": 3.215,
+        "words": [
+          2.225,
+          2.525,
+          2.745
+        ]
+      },
+      {
+        "text": "Marcus called. No answer.",
+        "from": 3.475,
+        "to": 5.234,
+        "words": [
+          3.525,
+          3.945,
+          4.345,
+          4.705
+        ]
+      },
+      {
+        "text": "Came in. Shop full.",
+        "from": 5.294,
+        "to": 6.674,
+        "words": [
+          5.304,
+          5.604,
+          5.804,
+          6.164
+        ]
+      },
+      {
+        "text": "Tried at night. Closed.",
+        "from": 6.734,
+        "to": 8.201,
+        "words": [
+          6.764,
+          7.084,
+          7.184,
+          7.504
+        ]
+      },
+      {
+        "text": "And you never knew.",
+        "from": 8.461,
+        "to": 9.78,
+        "words": [
+          8.531,
+          8.671,
+          8.951,
+          9.291
+        ]
+      }
+    ]
+  },
+  "clients-fix": {
+    "v": "0ee6d876",
+    "length": 27.093,
+    "phrases": [
+      {
+        "text": "Your shop closes. ChairThread doesn’t.",
+        "from": 0,
+        "to": 2.962,
+        "inside": [
+          0,
+          1.64
+        ],
+        "words": [
+          0.05,
+          0.27,
+          0.61,
+          1.67,
+          2.37
+        ]
+      },
+      {
+        "text": "Marcus books on your website.",
+        "from": 3.462,
+        "to": 5.367,
+        "words": [
+          3.532,
+          3.992,
+          4.432,
+          4.512,
+          4.712
+        ]
+      },
+      {
+        "text": "At work.",
+        "from": 5.567,
+        "to": 6.517,
+        "words": [
+          5.717,
+          5.897
+        ]
+      },
+      {
+        "text": "On the bus.",
+        "from": 6.777,
+        "to": 7.733,
+        "words": [
+          6.847,
+          7.007,
+          7.167
+        ]
+      },
+      {
+        "text": "At midnight.",
+        "from": 7.993,
+        "to": 9.06,
+        "words": [
+          8.083,
+          8.283
+        ]
+      },
+      {
+        "text": "Only free times show. So no double booking.",
+        "from": 10.11,
+        "to": 13.296,
+        "words": [
+          10.16,
+          10.44,
+          10.7,
+          11.14,
+          11.92,
+          12.12,
+          12.36,
+          12.74
+        ]
+      },
+      {
+        "text": "It lands on your calendar.",
+        "from": 15.496,
+        "to": 17.144,
+        "words": [
+          15.526,
+          15.686,
+          16.166,
+          16.267,
+          16.427
+        ]
+      },
+      {
+        "text": "A walk-in? You see who is free.",
+        "from": 18.144,
+        "to": 20.868,
+        "inside": [
+          18.144,
+          19.474
+        ],
+        "words": [
+          18.194,
+          18.334,
+          19.504,
+          19.684,
+          19.904,
+          20.124,
+          20.324
+        ]
+      },
+      {
+        "text": "One tap, and it’s booked.",
+        "from": 21.218,
+        "to": 22.803,
+        "words": [
+          21.368,
+          21.568,
+          21.928,
+          22.048,
+          22.268
+        ]
+      },
+      {
+        "text": "Your best client just got a haircut.",
+        "from": 23.953,
+        "to": 25.968,
+        "words": [
+          23.963,
+          24.143,
+          24.443,
+          24.863,
+          25.083,
+          25.283,
+          25.383
+        ]
+      },
+      {
+        "text": "From you.",
+        "from": 26.168,
+        "to": 27.093,
+        "words": [
+          26.258,
+          26.518
+        ]
+      }
+    ]
+  },
+  "quit": {
+    "v": "4faa3848",
+    "length": 8.502,
+    "phrases": [
+      {
+        "text": "Your best barber just quit.",
+        "from": 0,
+        "to": 1.795,
+        "words": [
+          0.01,
+          0.23,
+          0.55,
+          0.99,
+          1.35
+        ]
+      },
+      {
+        "text": "Over one haircut.",
+        "from": 1.955,
+        "to": 3.276,
+        "words": [
+          2.005,
+          2.345,
+          2.545
+        ]
+      },
+      {
+        "text": "Nine cuts done. You paid for eight.",
+        "from": 3.476,
+        "to": 6.045,
+        "inside": [
+          3.476,
+          4.754
+        ],
+        "words": [
+          3.586,
+          3.886,
+          4.206,
+          4.764,
+          4.944,
+          5.264,
+          5.584
+        ]
+      },
+      {
+        "text": "You didn’t notice. Alex did.",
+        "from": 6.245,
+        "to": 8.502,
+        "inside": [
+          6.245,
+          7.499
+        ],
+        "words": [
+          6.275,
+          6.435,
+          6.775,
+          7.649,
+          7.989
+        ]
+      }
+    ]
+  },
+  "quit-fix": {
+    "v": "aba1349b",
+    "length": 23.361,
+    "phrases": [
+      {
+        "text": "Paper forgets. ChairThread doesn’t.",
+        "from": 0,
+        "to": 2.712,
+        "inside": [
+          0,
+          1.389
+        ],
+        "words": [
+          0,
+          0.43,
+          1.419,
+          2.119
+        ]
+      },
+      {
+        "text": "Cut finished? One tap.",
+        "from": 3.512,
+        "to": 5.205,
+        "words": [
+          3.512,
+          3.762,
+          4.462,
+          4.662
+        ]
+      },
+      {
+        "text": "The bill adds itself up, with Alex’s name on it.",
+        "from": 6.055,
+        "to": 9.363,
+        "words": [
+          6.065,
+          6.205,
+          6.605,
+          6.845,
+          7.325,
+          7.785,
+          8.085,
+          8.565,
+          8.945,
+          9.065
+        ]
+      },
+      {
+        "text": "Payday. Alex sees nine. You see nine.",
+        "from": 10.063,
+        "to": 13.654,
+        "inside": [
+          10.063,
+          11.065,
+          12.541
+        ],
+        "words": [
+          10.113,
+          11.135,
+          11.435,
+          11.775,
+          12.571,
+          12.791,
+          13.071
+        ]
+      },
+      {
+        "text": "Every client is on your list.",
+        "from": 14.354,
+        "to": 16.298,
+        "words": [
+          14.404,
+          14.684,
+          15.224,
+          15.424,
+          15.544,
+          15.764
+        ]
+      },
+      {
+        "text": "And you see today’s money, on your computer or your phone.",
+        "from": 16.848,
+        "to": 20.571,
+        "words": [
+          16.848,
+          16.958,
+          17.098,
+          17.338,
+          17.818,
+          18.678,
+          18.778,
+          18.958,
+          19.658,
+          19.798,
+          20.058
+        ]
+      },
+      {
+        "text": "Your best barber is still here.",
+        "from": 21.521,
+        "to": 23.361,
+        "words": [
+          21.551,
+          21.731,
+          22.071,
+          22.511,
+          22.611,
+          22.931
+        ]
+      }
+    ]
+  },
+  "more": {
+    "v": "95684e38",
+    "length": 8.606,
+    "phrases": [
+      {
+        "text": "Two problems down. Your day has more.",
+        "from": 0,
+        "to": 2.936,
+        "inside": [
+          0,
+          1.583
+        ],
+        "words": [
+          0.01,
+          0.27,
+          0.87,
+          1.613,
+          1.833,
+          2.173,
+          2.473
+        ]
+      },
+      {
+        "text": "Can I have Friday off?",
+        "from": 3.096,
+        "to": 4.481,
+        "words": [
+          3.096,
+          3.266,
+          3.406,
+          3.606,
+          4.126
+        ]
+      },
+      {
+        "text": "What’s my share?",
+        "from": 4.621,
+        "to": 5.563,
+        "words": [
+          4.651,
+          4.911,
+          5.111
+        ]
+      },
+      {
+        "text": "Can I get a receipt?",
+        "from": 5.703,
+        "to": 6.86,
+        "words": [
+          5.703,
+          5.853,
+          5.933,
+          6.093,
+          6.173
+        ]
+      },
+      {
+        "text": "Everybody asks you.",
+        "from": 7.2,
+        "to": 8.606,
+        "words": [
+          7.25,
+          7.91,
+          8.21
+        ]
+      }
+    ]
+  },
+  "more-fix": {
+    "v": "bc704752",
+    "length": 17.333,
+    "phrases": [
+      {
+        "text": "You can’t be everywhere. ChairThread can.",
+        "from": 0,
+        "to": 2.896,
+        "inside": [
+          0,
+          1.67
+        ],
+        "words": [
+          0.03,
+          0.19,
+          0.47,
+          0.77,
+          1.7,
+          2.34
+        ]
+      },
+      {
+        "text": "It’s on the calendar.",
+        "from": 3.896,
+        "to": 5.217,
+        "words": [
+          3.946,
+          4.206,
+          4.326,
+          4.446
+        ]
+      },
+      {
+        "text": "It’s in the app.",
+        "from": 6.117,
+        "to": 7.195,
+        "words": [
+          6.167,
+          6.387,
+          6.507,
+          6.807
+        ]
+      },
+      {
+        "text": "It’s in your email.",
+        "from": 8.095,
+        "to": 9.402,
+        "words": [
+          8.125,
+          8.305,
+          8.425,
+          8.785
+        ]
+      },
+      {
+        "text": "And you? You just cut hair.",
+        "from": 10.202,
+        "to": 12.48,
+        "inside": [
+          10.202,
+          11.271
+        ],
+        "words": [
+          10.272,
+          10.512,
+          11.301,
+          11.461,
+          11.741,
+          12.001
+        ]
+      },
+      {
+        "text": "Bookings. Barbers. Bills. All in one place.",
+        "from": 13.23,
+        "to": 17.333,
+        "inside": [
+          13.23,
+          14.179,
+          15.111,
+          16.03
+        ],
+        "words": [
+          13.3,
+          14.269,
+          15.201,
+          16.12,
+          16.34,
+          16.56,
+          16.76
+        ]
+      }
+    ]
   }
 }

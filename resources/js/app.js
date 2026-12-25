@@ -2,6 +2,8 @@ import Lenis from 'lenis';
 import { $, $$, calm, fine, store, state, DEFAULT_SHOP, derived, onRender, render } from './state.js';
 import { createStory } from './story.js';
 import { initForms } from './forms.js';
+import { initChain } from './chain.js';
+import { initReviews } from './reviews.js';
 import { createSound } from './film/sound.js';
 
 let world = null; // the 3D shop, once it has loaded
@@ -19,6 +21,8 @@ function move(y) {
 
 const story = createStory({ move, aim: () => lenis?.targetScroll ?? scrollY });
 initForms();
+initChain();
+initReviews();
 
 onRender((values) => world?.setBooking({
     client: values.client, time: values.time, barber: values.barber, service: values.service,
@@ -31,15 +35,26 @@ const shopInput = $('[data-shop-input]');
 const shopField = $('[data-shop-field]');
 let autoFilled = !shopField?.value;
 
+/* The signs over the two streets are painted for a name of ordinary length: a longer one gets smaller letters. */
+function fitSigns() {
+    $$('[data-sign]').forEach((sign) => sign.style.setProperty('--letters', Math.max(state.shop.length, 1)));
+}
+
 function setShop(name) {
     state.shop = name.trim() || DEFAULT_SHOP;
     if (shopField && autoFilled) shopField.value = name.trim();
+    fitSigns();
     store.set('ct.shop', name.trim());
     world?.setShop(state.shop);
     render();
 }
 shopInput?.addEventListener('input', () => setShop(shopInput.value));
-shopField?.addEventListener('input', () => { autoFilled = false; });
+/* The demo form knows the name too: typed there, it goes on every sign as well. */
+shopField?.addEventListener('input', () => {
+    autoFilled = false;
+    if (shopInput) shopInput.value = shopField.value.trim().slice(0, shopInput.maxLength);
+    setShop(shopField.value);
+});
 
 function setAccent(hex) {
     const button = $(`[data-accent="${hex}"]`);
@@ -71,6 +86,22 @@ extras?.addEventListener('scroll', () => {
     $('[data-extras-bar]').style.setProperty('--k', extras.scrollLeft / Math.max(extras.scrollWidth - extras.clientWidth, 1));
 }, { passive: true });
 
+/* The bar at the top says which part of the page is being read. */
+const menu = $$('[data-here]');
+function mark(name) {
+    menu.forEach((a) => {
+        if (a.dataset.here.split(' ').includes(name)) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+    });
+}
+const reading = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+        const stop = e.target.dataset.stop;
+        if (e.isIntersecting) mark(stop ? (stop === 'open' ? '' : 'story') : e.target.id);
+    });
+}, { rootMargin: '-45% 0px -54% 0px' }); // whatever crosses the middle of the screen
+$$('[data-stop], .after > section').forEach((el) => reading.observe(el));
+
 if (fine) {
     $$('[data-spot]').forEach((el) => el.addEventListener('pointermove', (e) => {
         const r = el.getBoundingClientRect();
@@ -83,15 +114,13 @@ if (fine) {
 
 const sound = createSound();
 
-/* The first screen's sound switch. A tap is what a browser needs; after it, scrolling plays with sound. */
+/* The first screen starts the story with its sound: a tap is what a browser needs, and after it scrolling plays with sound.
+   The small speaker beside the trailer turns it off and on again. */
 const soundSwitch = $('[data-sound]');
+const listen = $('[data-listen]');
 let speaker = null; // the film, once it is here
-sound.onChange = () => {
-    if (!soundSwitch) return;
-    soundSwitch.setAttribute('aria-pressed', sound.on);
-    soundSwitch.querySelector('.wide').textContent = sound.on ? 'Sound is on' : 'Turn sound on';
-    soundSwitch.querySelector('.slim').textContent = sound.on ? 'Sound on' : 'Sound off';
-};
+sound.onChange = () => soundSwitch?.setAttribute('aria-pressed', sound.on);
+listen?.addEventListener('click', () => { if (speaker && !sound.on) sound.enable(); }); // then the link does the rest
 soundSwitch?.addEventListener('click', () => {
     if (sound.on) return sound.disable();
     sound.enable();
@@ -111,7 +140,9 @@ function startFilm([{ createFilm, clock }, { FILMS, shorts }]) {
     if (!film) return null;
     story.attachFilm(film);
     speaker = film;
-    if (soundSwitch) soundSwitch.hidden = false; // only where there are videos to hear
+    /* Only where there are videos to hear. */
+    if (soundSwitch) soundSwitch.hidden = false;
+    if (listen) $('span', listen).textContent = 'Watch with sound';
     document.body.classList.toggle('clips', film.clips.length > 0);
 
     /* The whole story is an extra, and it says how long it takes before anybody starts it. */
@@ -186,7 +217,8 @@ async function loadWorld() {
 /* ---------- Start ---------- */
 
 const savedShop = store.get('ct.shop');
-if (savedShop && shopInput) { shopInput.value = savedShop; state.shop = savedShop; if (autoFilled && shopField) shopField.value = savedShop; }
+if (savedShop && shopInput) { shopInput.value = savedShop.slice(0, shopInput.maxLength); state.shop = savedShop; if (autoFilled && shopField) shopField.value = savedShop; }
+fitSigns();
 setAccent(store.get('ct.accent') || '#C69A45');
 render();
 opening.step('page');
